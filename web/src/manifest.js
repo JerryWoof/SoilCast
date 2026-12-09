@@ -28,6 +28,7 @@ export function manifestStatus(manifest, now = new Date()) {
     synthetic: manifest.synthetic === true,
     test: manifest.test === true,
     newerFormat: newerFormat(manifest),
+    fallback: manifest.fallback?.stations_until ? { stationsUntil: manifest.fallback.stations_until } : null,
     hasData: Boolean(manifest.blocks && manifest.grid && Array.isArray(manifest.days)),
   };
 }

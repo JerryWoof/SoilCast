@@ -98,6 +98,8 @@ export const en = {
   'status.nosat': 'no satellite correction',
   'status.updated': 'updated {ago}',
   'status.stale': 'Data is older than usual.',
+  'status.fallback': 'No ČHMÚ stations',
+  'status.fallbacktip': 'ČHMÚ station data have been missing since {time}. The model is temporarily driven by the ALADIN forecast only, so it may be less accurate.',
   'status.newer': 'The data is in a newer format, please reload the page',
   'ens.title': '10-day outlook (experimental)',
   'ens.hint': 'experimental',

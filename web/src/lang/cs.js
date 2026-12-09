@@ -98,6 +98,8 @@ export const cs = {
   'status.nosat': 'bez družicové opravy',
   'status.updated': 'aktualizováno {ago}',
   'status.stale': 'Data jsou starší než obvykle.',
+  'status.fallback': 'Bez stanic ČHMÚ',
+  'status.fallbacktip': 'Staniční data ČHMÚ chybí od {time}. Výpočet dočasně běží jen z předpovědi ALADIN, a proto může být méně přesný.',
   'status.newer': 'Data jsou v novějším formátu, obnovte stránku',
   'ens.title': 'Výhled na 10 dní (experimentální)',
   'ens.hint': 'experimentální',

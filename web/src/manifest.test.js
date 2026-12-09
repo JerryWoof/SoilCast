@@ -142,3 +142,10 @@ test('name tables: manifest fields win, names.json fills the gap', async () => {
   await ensureNames('/', m4, async () => { throw new Error('offline'); });
   assert.equal(m4.geology, undefined);
 });
+
+test('manifestStatus exposes the station-gap fallback', () => {
+  const now = new Date('2026-12-09T08:00:00Z');
+  const m = { analysis_time: '2026-12-09T06:00:00Z', fallback: { mode: 'aladin', stations_until: '2026-12-07T15:00:00Z', bridge_run: '2026120712' } };
+  assert.deepEqual(manifestStatus(m, now).fallback, { stationsUntil: '2026-12-07T15:00:00Z' });
+  assert.equal(manifestStatus({ analysis_time: '2026-12-09T06:00:00Z' }, now).fallback, null);
+});

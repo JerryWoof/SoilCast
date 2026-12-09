@@ -540,7 +540,8 @@ function renderStatus() {
   const age = s.generated ? t('status.updated', { ago: ageText((Date.now() - Date.parse(s.generated)) / 3_600_000) }) : '';
   const info = `<strong>${t('status.asof', { time: fmtDateTime(s.analysisTime) })}</strong><span class="sep xs-hide">·</span><span class="xs-hide">${sat}</span>${age ? `<span class="sep">·</span>${age}` : ''}`;
   const warn = (s.state === 'stale' && !s.test ? `<span class="warnword">${t('status.stale')}</span><span class="sep"></span>` : '')
-    + (s.newerFormat ? `<span class="warnword">${t('status.newer')}</span><span class="sep"></span>` : '');
+    + (s.newerFormat ? `<span class="warnword">${t('status.newer')}</span><span class="sep"></span>` : '')
+    + (s.fallback && !s.test ? `<span class="warnword" title="${t('status.fallbacktip', { time: fmtDateTime(s.fallback.stationsUntil) })}">${t('status.fallback')}</span><span class="sep"></span>` : '');
   const synth = s.synthetic ? `<span class="tag">${t('status.synth')}</span>` : s.test ? `<a class="tag" href="presnost.html" title="${t('status.testtip')}">${t('status.test')}</a>` : '';
   const html = `<span class="dot"></span>${synth}${warn}${info}`;
   if (el.dataset.html !== html) el.innerHTML = el.dataset.html = html;   // role=status: rewrite only on a real change, or it is read out every minute
