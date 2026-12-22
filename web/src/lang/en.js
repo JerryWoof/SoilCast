@@ -104,6 +104,7 @@ export const en = {
   'ens.title': '10-day outlook (experimental)',
   'ens.hint': 'experimental',
   'ens.note': 'Experimental outlook from several forecast variants (ECMWF) at 1 km resolution. The probabilities are not calibrated, so treat them as a rough guide only. Days beyond the 5-day forecast are not shown on the map.',
+  'ens.note.cal': 'Experimental outlook from several forecast variants (ECMWF) at 1 km resolution. The frost probability is adjusted to station measurements from recent weeks, the sowing probability is not yet. Days beyond the 5-day forecast are not shown on the map.',
   'ens.col.day': 'Day',
   'ens.col.frost': 'Frost at 5 cm',
   'ens.col.sow': '10 cm ≥ 8 °C (sowing)',

@@ -321,7 +321,7 @@ function ensSection(state) {
   const verify = v
     ? `<p class="fine">${t('ens.verify')} ${t(`ens.verify.temp.${v.temp}`)}${v.prob ? ` ${t(`ens.verify.prob.${v.prob === 'better' ? 'better' : 'notbetter'}`)}` : ''}</p>`
     : '';
-  const body = `<p class="fine ens-note">${t('ens.note')}</p>
+  const body = `<p class="fine ens-note">${t(E.calibrated ? 'ens.note.cal' : 'ens.note')}</p>
     <div class="ens-wrap"><table class="ens-tab"><thead><tr><th scope="col">${t('ens.col.day')}</th><th scope="col">${t('ens.col.frost')}</th><th scope="col">${t('ens.col.sow')}</th><th scope="col">${t('ens.col.temp')}</th></tr></thead><tbody>${rows}</tbody></table></div>
     ${verify}
     <p class="fine ens-credit">${esc(E.attribution)}</p>`;

@@ -133,5 +133,5 @@ export async function loadEnsForCell(base, manifest, r, c, today = pragueToday()
   const rows = ensRows(block.cell(i), ens, today);
   if (!rows.length) return null;
   const verify = await loadEnsVerify(base);
-  return { rows, attribution: ensAttribution(ens), verdict: verifyVerdict(verify) };
+  return { rows, attribution: ensAttribution(ens), verdict: verifyVerdict(verify), calibrated: Array.isArray(ens.frost_calib) };
 }

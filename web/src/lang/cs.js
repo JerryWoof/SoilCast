@@ -104,6 +104,7 @@ export const cs = {
   'ens.title': 'Výhled na 10 dní (experimentální)',
   'ens.hint': 'experimentální',
   'ens.note': 'Experimentální výhled z více variant předpovědi (ECMWF) v rozlišení 1 km. Pravděpodobnosti nejsou kalibrované, berte je jen jako hrubý odhad. Dny za hranicí 5denní předpovědi mapa nezobrazuje.',
+  'ens.note.cal': 'Experimentální výhled z více variant předpovědi (ECMWF) v rozlišení 1 km. Pravděpodobnost mrazu je seřízená podle měření na stanicích za poslední týdny, pravděpodobnost setí zatím ne. Dny za hranicí 5denní předpovědi mapa nezobrazuje.',
   'ens.col.day': 'Den',
   'ens.col.frost': 'Mráz v 5 cm',
   'ens.col.sow': '10 cm ≥ 8 °C (setí)',
