@@ -12,7 +12,7 @@ import {
 } from './cards.js';
 import { loadSettings, saveSettings } from './settings.js';
 import { hasErosion, forecastDays, dayLines, longTermText, lpisText, actualLossText, hasVumop, foldHint, LPIS_URL, VUMOP_URL } from './erosion.js';
-import { inDroughtSeason, droughtLabel } from './manifest.js';
+import { climReference, inDroughtSeason, droughtLabel } from './manifest.js';
 import { probText, probLevel } from './ens.js';
 import { formatBpej, krLine, calendarBan, typeShort, nTypes, krNames } from './bpej.js';
 
@@ -260,11 +260,11 @@ function climSection(state, p, d) {
   const hasDrought = c.drought !== null && season;
   const offNote = m?.climatology && !season && p.daily.drought ? `<p class="fine">${t('drought.off')}</p>` : '';
   if (c.pct40 === null && c.pct100 === null && c.anom === null && !hasDrought) return '';
-  const ref = esc(m?.climatology?.reference ?? '');
+  const ref = esc(climReference(m));
   const row = (label, value, extra = '', tip = '') => `<div class="climrow${tip ? ` tipped" tabindex="0" data-tip="${esc(tip)}` : ''}"><span>${label}</span><b>${value}${extra ? ` <span class="muted">${extra}</span>` : ''}</b></div>`;
   const rows = [];
-  if (c.pct40 !== null) rows.push(row(t('clim.pct', { L: '0–40' }), t('clim.pct.v', { n: c.pct40 }), pctWord(c.pct40), t('clim.pct.tip', { ref: m?.climatology?.reference ?? '' })));
-  if (c.pct100 !== null) rows.push(row(t('clim.pct', { L: '0–100' }), t('clim.pct.v', { n: c.pct100 }), pctWord(c.pct100), t('clim.pct.tip', { ref: m?.climatology?.reference ?? '' })));
+  if (c.pct40 !== null) rows.push(row(t('clim.pct', { L: '0–40' }), t('clim.pct.v', { n: c.pct40 }), pctWord(c.pct40), t('clim.pct.tip', { ref: climReference(m) })));
+  if (c.pct100 !== null) rows.push(row(t('clim.pct', { L: '0–100' }), t('clim.pct.v', { n: c.pct100 }), pctWord(c.pct100), t('clim.pct.tip', { ref: climReference(m) })));
   if (c.anom !== null) rows.push(row(t('clim.anom'), `${signed(c.anom)} °C`, '', t('clim.anom.tip')));
   let droughtHtml = '';
   if (hasDrought) {
@@ -274,7 +274,7 @@ function climSection(state, p, d) {
     droughtHtml = `<div class="climrow"><span class="exact">${esc(droughtLabel(m, getLang()) ?? '')}</span><b><span class="dpill"${col && c.drought > 0 ? ` style="background:${col};color:${c.drought >= 4 ? '#fff' : '#1c1a17'}"` : ''}>${esc(word)}</span></b></div><p class="fine">${t('drought.note')}</p>`;
   }
   const hint = c.pct40 !== null ? t('clim.pct.v', { n: c.pct40 }) : c.anom !== null ? `${signed(c.anom)} °C` : '';
-  const body = `${rows.join('')}${droughtHtml}${offNote}<p class="fine" title="${ref}">${t('clim.fine', { ref: m?.climatology?.reference ?? '' })}</p>`;
+  const body = `${rows.join('')}${droughtHtml}${offNote}<p class="fine" title="${ref}">${t('clim.fine', { ref: climReference(m) })}</p>`;
   return fold('clim', t('sec.clim'), body, esc(hint), 'clim');
 }
 

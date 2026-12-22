@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { manifestStatus, insideGeometry, newerFormat, applyNames, ensureNames } from './manifest.js';
+import { climReference, manifestStatus, insideGeometry, newerFormat, applyNames, ensureNames } from './manifest.js';
 
 const cz = JSON.parse(readFileSync(new URL('../public/cz.geojson', import.meta.url))).features[0].geometry;
 
@@ -148,4 +148,11 @@ test('manifestStatus exposes the station-gap fallback', () => {
   const m = { analysis_time: '2026-12-09T06:00:00Z', fallback: { mode: 'aladin', stations_until: '2026-12-07T15:00:00Z', bridge_run: '2026120712' } };
   assert.deepEqual(manifestStatus(m, now).fallback, { stationsUntil: '2026-12-07T15:00:00Z' });
   assert.equal(manifestStatus({ analysis_time: '2026-12-09T06:00:00Z' }, now).fallback, null);
+});
+
+test('climatology reference follows the page language', () => {
+  const m = { climatology: { reference: 'ERA5-Land 1991–2020 (mapováno na model) + modelový archiv od 2023-10' } };
+  assert.equal(climReference(m, 'en'), 'ERA5-Land 1991–2020 (mapped to the model) + model archive since 2023-10');
+  assert.equal(climReference(m, 'cs'), m.climatology.reference);
+  assert.equal(climReference(null, 'en'), '');
 });

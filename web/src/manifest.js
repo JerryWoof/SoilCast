@@ -1,7 +1,8 @@
 // Reads data/manifest.json, which the engine publishes with every cycle,
 // and works out what the site should tell the visitor about freshness.
 
-import { t, tp, locale, fmtDM } from './i18n.js';
+
+import { t, tp, locale, fmtDM, getLang } from './i18n.js';
 
 export const STALE_AFTER_HOURS = 9;
 /** Major version of the published data format (manifest `outputs_version`) this build understands. */
@@ -170,4 +171,11 @@ export function ensureNames(base, manifest, fetchFn = globalThis.fetch) {
     );
   }
   return namesLoading.get(manifest);
+}
+
+/** The climatology reference named in the manifest (written in Czech by the engine), in the page language. */
+export function climReference(manifest, lang = getLang()) {
+  const s = manifest?.climatology?.reference ?? '';
+  if (lang !== 'en') return s;
+  return s.replace('mapováno na model', 'mapped to the model').replace('modelový archiv od', 'model archive since');
 }

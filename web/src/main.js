@@ -2,7 +2,7 @@ import { Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl } from 'map
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import './style.css';
-import { loadManifest, versioned, inDroughtSeason, droughtLabel, manifestStatus, ensureNames, insideGeometry, dayLabels, defaultDayIndex, ageText, pragueToday } from './manifest.js';
+import { climReference, loadManifest, versioned, inDroughtSeason, droughtLabel, manifestStatus, ensureNames, insideGeometry, dayLabels, defaultDayIndex, ageText, pragueToday } from './manifest.js';
 import { gridCell } from './laea.js';
 import { isWater } from './water.js';
 import { loadBlock } from './blocks.js';
@@ -382,7 +382,7 @@ function droughtHidden() {
 const droughtOff = () => state.manifest?.climatology && !inDroughtSeason(state.manifest, state.manifest.days?.[state.day]);
 
 const esc2 = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const climRef = () => state.manifest?.climatology?.reference ?? '';
+const climRef = () => climReference(state.manifest);
 
 function renderLegend() {
   const L = layerDef();
