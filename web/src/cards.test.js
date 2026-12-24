@@ -267,7 +267,7 @@ test('climRows: format 1.6 values, nodata and missing fields (older data) come o
     daily: {
       vvk_pct: { '0-40': [23, 40], '0-100': [30, 50] },
       t5_anom: { '°C': [1.5, -2] },
-      drought: { '0-40': [3, null] },
+      drought: { '0-100': [3, null] },
       gdd: { 0: [8.25, 7], 5: [3.25, 2], 10: [0, 0] },
       gdd_cum: { '0_jan': [3000, 3010], '5_jan': [null, null], '10_jan': [null, null], '0_mar': [null, null], '5_mar': [null, null], '10_mar': [null, null] },
       et: { et0: [1.2, 1.3], eta: [0.8, 0.9] },

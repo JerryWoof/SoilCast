@@ -37,7 +37,7 @@ export function climRows(p, d) {
     pct40: g('vvk_pct', '0-40'),
     pct100: g('vvk_pct', '0-100'),
     anom: g('t5_anom', '°C'),
-    drought: g('drought', '0-40'),
+    drought: g('drought', '0-100'),   // the engine classifies the top metre (manifest component '0-100')
     gdd: bases.some((b) => b.day !== null) ? bases : null,
     et0: g('et', 'et0'),
     eta: g('et', 'eta'),

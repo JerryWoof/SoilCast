@@ -138,7 +138,7 @@ test('format 1.6 fields appended at the end decode generically (i8 anomaly, u16 
   const extra = [
     { name: 'vvk_pct', dtype: 'u8', scale: 1, offset: 0, nodata: 255, components: ['0-40', '0-100'] },
     { name: 't5_anom', dtype: 'i8', scale: 0.1, offset: 0, nodata: -128, components: ['°C'] },
-    { name: 'drought', dtype: 'u8', scale: 1, offset: 0, nodata: 255, components: ['0-40'] },
+    { name: 'drought', dtype: 'u8', scale: 1, offset: 0, nodata: 255, components: ['0-100'] },
     { name: 'gdd', dtype: 'u8', scale: 0.25, offset: 0, nodata: 255, components: ['0', '5', '10'] },
     { name: 'gdd_cum', dtype: 'u16', scale: 1, offset: 0, nodata: 65535, components: ['0_jan', '5_jan'] },
     { name: 'etdef', dtype: 'i8', scale: 1, offset: 0, nodata: -128, components: ['7d'] },
@@ -158,10 +158,10 @@ test('format 1.6 fields appended at the end decode generically (i8 anomaly, u16 
   assert.equal(b.daily.vvk_pct['0-40'][2], 9);
   assert.equal(b.daily.vvk_pct['0-100'][0], 50);
   assert.ok(Math.abs(b.daily.t5_anom['°C'][0] - (-12.7 + 0.7)) < 1e-9);
-  assert.equal(b.daily.drought['0-40'][0], 1); // 7 % 6
+  assert.equal(b.daily.drought['0-100'][0], 1); // 7 % 6
   assert.equal(b.daily.gdd['5'][0], 0.25 * 8);
   assert.equal(b.daily.gdd_cum['0_jan'][0], 3007);
   assert.equal(b.daily.gdd_cum['5_jan'][0], null);
   assert.equal(b.daily.etdef['7d'][3], ((7 + 3) % 200) - 100);
-  assert.equal(decodeBlock(buf, fmt).cell(6).daily.drought['0-40'][0], null);
+  assert.equal(decodeBlock(buf, fmt).cell(6).daily.drought['0-100'][0], null);
 });
