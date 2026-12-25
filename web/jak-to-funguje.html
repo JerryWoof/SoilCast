@@ -96,8 +96,12 @@
         <dt>Zima a promrzání</dt><dd>Zda je povrch ráno zamrzlý a přes den rozmrzne, hloubka promrznutí, počet střídání mrazu a tání (riziko pro ozimy) a sníh.</dd>
         <dt>Sjízdnost</dt><dd>Zda je svrchní vrstva dost suchá a nezamrzlá pro pojezd a za kolik dní bude.</dd>
         <dt>Podmínky pro hnojení N</dt><dd>Zda je půda podle modelu promrzlá, přesycená vodou nebo pod sněhem. Podle klimatického regionu a druhu hnojiva ukáže i kalendářní zákaz hnojení; region se doplní podle BPEJ, jakmile jsou pro místo k dispozici, jinak ho zvolíte sami. Jde jen o orientační informaci: pravidla nařízení vlády č. 262/2012 Sb. platí ve zranitelných oblastech a karta nehodnotí svažitost ani blízkost vod.</dd>
-        <dt>Závlaha</dt><dd>Kdy vlhkost klesne pod zvolený práh (výchozí 60 % VVK) a kolik milimetrů chybí do polní kapacity. Model nezná vaši závlahu.</dd>
+        <dt>Závlaha</dt><dd>Kdy vlhkost klesne pod zvolený práh (výchozí 50 % VVK) a kolik milimetrů chybí do polní kapacity. Model nezná vaši závlahu.</dd>
       </dl>
+
+      <h2 id="stavebnictvi">Stavebnictví</h2>
+      <p>Přepínač Zemědělství / Stavebnictví (na telefonu Pole / Stavba nad mapou) ukáže pro stejné místo rozhodnutí pro stavbu. Práce jsou po skupinách: výkopy, betonování, zdění, střecha, fasáda a okna, obklady a nátěry, štěrk a dlažba, doprava a jeřáb, voda a kabely. Pod nimi jsou údaje o pozemku. Podrobné zobrazení přidá další důvody, úpravu zadání, související práce, profil půdy a grafy.</p>
+      <p>U každé práce je po dnech vidět, jestli ji lze dělat, lze s opatřením, nebo nelze, a proč. Vychází z modelu půdy v síti 250 × 250 m, z hodinové předpovědi ČHMÚ ALADIN a pro vzdálenější dny z ECMWF. Údaje o své stavbě (například hloubku výkopu nebo druh malty) upravíte u práce v podrobném zobrazení; na ty, bez kterých to nejde, se zeptáme rovnou. Samostatný popis: <a href="stavebnictvi.html">Půdoměr pro stavbu</a>.</p>
 
       <h2>Jak to počítáme</h2>
       <ul>
@@ -124,10 +128,18 @@
         <li>Pravděpodobnosti: rozptyl předpovědi a nejistota.</li>
       </ul>
 
+      <h2 id="odpovednost">Upozornění a odpovědnost</h2>
+      <h3>Co Půdoměr je</h3>
+      <p>Bezplatná informační služba. Údaje i hodnocení prací („lze“, „s opatřením“, „nelze“) jsou orientační odhad vypočtený z předpovědních modelů a map. Nejsou to měření, oficiální předpověď ani výstraha, odborný posudek, projekt nebo pokyn k provedení práce.</p>
+      <h3>Na co si dát pozor</h3>
+      <p>Skutečnost na vašem pozemku se může lišit: údaje platí pro čtverec 250 × 250 m a mohou být chybné, neúplné, zastaralé nebo dočasně nedostupné. Hodnocení „lze“ neznamená, že je práce na místě bez rizika. Před prací posuďte skutečný stav, sledujte výstrahy ČHMÚ a řiďte se právními předpisy, normami, pravidly bezpečnosti práce a návody výrobců. V pochybnostech se obraťte na odborníka.</p>
+      <h3>Záruky a odpovědnost</h3>
+      <p>Správnost, úplnost, aktuálnost ani nepřetržitou dostupnost údajů nezaručujeme. O provedení práce rozhodujete sami. V rozsahu, který dovolují právní předpisy, neodpovídáme za škodu vzniklou spoléháním na tyto údaje.</p>
+
       <h2 id="zdroje">Zdroje dat</h2>
       <ul class="credits">
         <li>Měření a předpověď ALADIN: <a href="https://opendata.chmi.cz/">ČHMÚ</a>, CC BY 4.0</li>
-        <li>Experimentální 10denní výhled: obsahuje data <a href="https://www.ecmwf.int/en/forecasts/datasets/open-data">ECMWF open data</a> (IFS ENS), CC BY 4.0</li>
+        <li>Experimentální 10denní výhled a stavební práce na vzdálenější dny: obsahuje data <a href="https://www.ecmwf.int/en/forecasts/datasets/open-data">ECMWF open data</a> (IFS ENS a IFS), CC BY 4.0, upraveno</li>
         <li>Předpověď počasí: <a href="https://meteoverdict.cz/">MeteoVerdict</a>, CC BY-SA 4.0 (z Open-Meteo.com a národních meteorologických služeb)</li>
         <li>Vlastnosti půdy: <a href="https://soilgrids.org/">SoilGrids, ISRIC</a>, CC BY 4.0</li>
         <li>Půdní a geologické mapy: © <a href="https://www.geology.cz/">Česká geologická služba</a> (ČGS), CC BY-SA 4.0</li>
@@ -184,8 +196,12 @@
         <dt>Winter and soil frost</dt><dd>Whether the surface is frozen in the morning and thaws during the day, frost depth, the number of freeze–thaw cycles (a risk for winter crops) and snow.</dd>
         <dt>Trafficability</dt><dd>Whether the topsoil is dry and unfrozen enough for machinery, and in how many days it will be.</dd>
         <dt>Conditions for N fertilising</dt><dd>Whether, according to the model, the soil is frozen, waterlogged or under snow. Given the climatic region and fertiliser type it also shows the calendar ban on fertilising; the region is filled in from BPEJ once available for the place, otherwise you choose it. This is indicative only: the rules of Government Decree No. 262/2012 Coll. apply in nitrate vulnerable zones, and the card does not assess slopes or proximity to waters.</dd>
-        <dt>Irrigation</dt><dd>When moisture drops below the chosen threshold (default 60% AWC) and how many millimetres are missing to reach field capacity. The model does not know your irrigation.</dd>
+        <dt>Irrigation</dt><dd>When moisture drops below the chosen threshold (default 50% AWC) and how many millimetres are missing to reach field capacity. The model does not know your irrigation.</dd>
       </dl>
+
+      <h2 id="construction">Construction</h2>
+      <p>The Agriculture / Construction switch (Farm / Build above the map on a phone) shows decisions for building work at the same place. Jobs are grouped: digging, concrete, masonry, roof, facade and windows, tiling and paint, gravel and paving, transport and crane, pipes and cables. Facts about the plot follow. The detailed view adds further reasons, the job inputs, related jobs, the soil profile and charts.</p>
+      <p>Each job shows day by day whether it can go ahead, needs precautions or cannot, and why. It is based on a soil model on a 250 × 250 m grid, the hourly CHMI ALADIN forecast and ECMWF for later days. Change the details of your site (trench depth, mortar type) at the job in the detailed view; where a job cannot be judged without one, we ask right away. Group names and verdicts are in English, the rest of a job is in Czech. A short description: <a href="stavebnictvi.html">Půdoměr for building sites</a>.</p>
 
       <h2>How we calculate it</h2>
       <ul>
@@ -212,17 +228,25 @@
         <li>Probabilities: forecast spread and uncertainty.</li>
       </ul>
 
+      <h2 id="liability">Disclaimer and liability</h2>
+      <h3>What Půdoměr is</h3>
+      <p>A free information service. The data and job assessments (“go”, “with precautions”, “no go”) are an indicative estimate calculated from forecast models and maps. They are not a measurement, an official forecast or warning, an expert opinion, a design or an instruction to carry out work.</p>
+      <h3>What to watch out for</h3>
+      <p>Conditions on your land may differ: the data apply to a 250 × 250 m square and may be wrong, incomplete, out of date or temporarily unavailable. “Go” does not mean a job carries no risk on site. Before working, check the actual conditions, follow the warnings of the Czech Hydrometeorological Institute, the law, standards, safety rules and manufacturers' instructions. If in doubt, ask an expert.</p>
+      <h3>Guarantees and liability</h3>
+      <p>We do not guarantee that the data are correct, complete, current or continuously available. You decide whether to carry out a job. To the extent permitted by law, we are not liable for damage arising from reliance on these data.</p>
+
       <h2 id="sources">Data sources</h2>
       <ul class="credits">
         <li>Measurements and ALADIN forecast: <a href="https://opendata.chmi.cz/">CHMI</a>, CC BY 4.0</li>
-        <li>Experimental 10-day outlook: contains <a href="https://www.ecmwf.int/en/forecasts/datasets/open-data">ECMWF open data</a> (IFS ENS), CC BY 4.0</li>
+        <li>Experimental 10-day outlook and construction jobs for later days: contains <a href="https://www.ecmwf.int/en/forecasts/datasets/open-data">ECMWF open data</a> (IFS ENS and IFS), CC BY 4.0, modified</li>
         <li>Weather forecast: <a href="https://meteoverdict.cz/">MeteoVerdict</a>, CC BY-SA 4.0 (from Open-Meteo.com and national meteorological services)</li>
         <li>Soil properties: <a href="https://soilgrids.org/">SoilGrids, ISRIC</a>, CC BY 4.0</li>
         <li>Soil and geological maps: © <a href="https://www.geology.cz/">Czech Geological Survey</a> (ČGS), CC BY-SA 4.0</li>
         <li>SPÚ, 2026 – bonitated soil-ecological units (BPEJ), open data (CC BY 4.0)</li>
-        <li>Drained land: ZVHS/MZe – data meliorací (2016)</li>
+        <li>Drained land: ZVHS/MZe – drainage records (2016)</li>
         <li>Erosion hazard of farmland (DZES 5): Ministry of Agriculture (MZe) – <a href="https://eagri.cz/public/app/lpisext/lpis/verejny2/plpis/">LPIS</a></li>
-        <li>Erosion layers (factors R, K, LS, C, potential and actual soil loss, permissible loss): <a href="https://www.vumop.cz/">VÚMOP, v. v. i. (a MZe)</a> (Research Institute for Soil and Water Conservation), 2025, CC BY-SA 4.0, modified (aggregated to the 250 m grid, derived indicators)</li>
+        <li>Erosion layers (factors R, K, LS, C, potential and actual soil loss, permissible loss): <a href="https://www.vumop.cz/">VÚMOP, v. v. i. (and the Ministry of Agriculture)</a> (Research Institute for Soil and Water Conservation), 2025, CC BY-SA 4.0, modified (aggregated to the 250 m grid, derived indicators)</li>
         <li>Terrain: <a href="https://geoportal.cuzk.cz/">ČÚZK</a>, CC BY 4.0; Copernicus DEM GLO-30: produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA; all rights reserved</li>
         <li>Satellite soil moisture: <a href="https://land.copernicus.eu/">Copernicus Land Monitoring Service</a> (European Union, EEA) / ESA Sentinel-1; contains modified Copernicus Land Monitoring Service information</li>
         <li>Land cover: © <a href="https://esa-worldcover.org/">ESA WorldCover project 2021</a> / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, CC BY 4.0</li>

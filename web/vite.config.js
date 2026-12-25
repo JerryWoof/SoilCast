@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
+import { existsSync, rmSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 
 // Vite folds every module script of a page into one entry, so the page's own script (MapLibre, ~1 MB) would load
@@ -57,7 +58,7 @@ const cspMeta = () => ({
 });
 
 // sitemap.xml with <lastmod> = build date (the site is rebuilt whenever its content changes).
-const PAGES = ['', 'jak-to-funguje.html', 'presnost.html', 'data.html', 'soukromi.html'];
+const PAGES = ['', 'jak-to-funguje.html', 'stavebnictvi', 'presnost.html', 'data.html', 'soukromi.html'];
 const sitemap = () => ({
   name: 'sitemap-lastmod',
   generateBundle() {
@@ -67,8 +68,26 @@ const sitemap = () => ({
   },
 });
 
+// public/data/stavba/ is for local preview only: a production build gets its data from the engine (pages.yml).
+const dropPreviewData = () => ({
+  name: 'drop-preview-data',
+  apply: 'build',
+  closeBundle() {
+    rmSync(resolve(import.meta.dirname, 'dist/data/stavba'), { recursive: true, force: true });
+  },
+});
+
+// Local development without generated data: the dev server fetches the published soil data itself; a file that is in
+// public/ (the construction data of scripts/copy-stavba-data.mjs) is served from there.
+const local = (url) => {
+  const f = resolve(import.meta.dirname, 'public', `.${url.split('?')[0]}`);
+  return existsSync(f) && statSync(f).isFile() ? url : undefined;
+};
+const devData = existsSync(resolve(import.meta.dirname, 'public/data/manifest.json')) ? {} : { '/data': { target: 'https://pudomer.cz', changeOrigin: true, bypass: (req) => local(req.url) } };
+
 export default defineConfig({
-  plugins: [earlyScript(), cspMeta(), sitemap()],
+  plugins: [earlyScript(), cspMeta(), sitemap(), dropPreviewData()],
+  server: { proxy: devData },
   base: '/',
   build: {
     // MapLibre alone is about 1 MB minified
@@ -84,6 +103,7 @@ export default defineConfig({
         about: resolve(import.meta.dirname, 'jak-to-funguje.html'),
         skill: resolve(import.meta.dirname, 'presnost.html'),
         data: resolve(import.meta.dirname, 'data.html'),
+        build: resolve(import.meta.dirname, 'stavebnictvi.html'),
         privacy: resolve(import.meta.dirname, 'soukromi.html'),
         early: resolve(import.meta.dirname, 'src/early.js'),
       },

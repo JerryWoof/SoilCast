@@ -7,7 +7,7 @@ import { gridCell } from './laea.js';
 import { isWater } from './water.js';
 import { loadBlock } from './blocks.js';
 import { loadEnsForCell } from './ens.js';
-import { loadSettings, saveSettings } from './settings.js';
+import { loadSettings, saveSettings, rememberMode } from './settings.js';
 import { t, has as hasKey, initPage, fmtDateTime, fmtDateDM, getLang } from './i18n.js';
 import { loadAnalytics } from './analytics.js';
 import { initTheme, isDark, onThemeChange } from './theme.js';
@@ -16,6 +16,8 @@ import { savedOption, saveOption } from './soil.js';
 import { withMeasurements } from './stations.js';
 import { registerAgentTools } from './webmcp.js';
 import { classLegend, VUMOP_CREDIT } from './erosion.js';
+import { initRegime } from './regime.js';
+import { resolveMode, linkedView, isMode, isExtraLayer, SIMPLE_LAYER, VIEW_PARAM, LINK_KEY } from './mode.js';
 
 const BASE = import.meta.env.BASE_URL;
 const STYLE = { light: 'https://tiles.openfreemap.org/styles/positron', dark: 'https://tiles.openfreemap.org/styles/dark' };
@@ -36,10 +38,28 @@ const state = {
   day: 0,
   point: null, // {lat, lng, inside, loading, error, cell, noData}
   stations: null,
+  mode: settings.mode, // 'simple' | 'full'; a link's ?view= overrides it in this tab (below)
 };
 
 // ---------- map ----------
 const hash = parseHash();
+// Agriculture / Construction: the same map and panel, other decisions
+const regime = initRegime(document.getElementById('regime'), hash.r, (r) => {
+  state.regime = r;
+  drawPanel();
+  writeHash();
+});
+state.regime = regime.get();
+const tabStore = (() => {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+})();
+rememberMode();
+state.mode = resolveMode(linkedView(location.search, tabStore), settings.mode);
+document.body.dataset.mode = state.mode;
 const map = new MapLibreMap({
   container: 'map',
   style: isDark() ? STYLE.dark : STYLE.light,
@@ -318,8 +338,10 @@ function renderControls() {
   controls.hidden = !state.status.hasData;
   if (!state.status.hasData) return;
   const ids = m.maps.layers.map((L) => L.id).filter((id) => /^[\w-]{1,24}$/.test(id));   // ids go into attributes
-  const groups = GROUPS.filter((g) => ids.some((id) => groupOf(id) === g));
   const cur = groupOf(state.layer);
+  const simple = state.mode === 'simple';
+  // overview: four quantities, plus the current one if a link or the full view brought another
+  const groups = GROUPS.filter((g) => ids.some((id) => groupOf(id) === g) && (!simple || SIMPLE_LAYER[g] || g === cur));
   const groupBtn = (g) => `<button type="button" role="radio" aria-checked="${g === cur}" data-group="${g}">${t(`group.${g}`)}</button>`;
   groupsEl.innerHTML = groups.filter((g) => !MORE_GROUPS.includes(g)).map(groupBtn).join('');
   const more = groups.filter((g) => MORE_GROUPS.includes(g));
@@ -328,7 +350,7 @@ function renderControls() {
   const order = SPECIAL_IDS[cur];
   const depths = ids.filter((id) => groupOf(id) === cur && !(id === 'drought' && droughtHidden())).sort((x, y) => (order ? order.indexOf(x) - order.indexOf(y) : depthNum(x) - depthNum(y)));
   document.querySelector('#depthrow .lab').textContent = t(order ? 'pick.clim' : 'pick.depth');
-  depthRowEl.hidden = depths.length < 2;
+  depthRowEl.hidden = simple || depths.length < 2;
   depthsEl.innerHTML = depths
     .map((id) => `<button type="button" role="radio" aria-checked="${id === state.layer}" data-layer="${id}"${id === 'drought' && droughtOff() ? ' class="off"' : ''}>${depthLabel(id)}</button>`)
     .join('');
@@ -336,9 +358,72 @@ function renderControls() {
     .map((d, k) => `<button type="button" role="radio" aria-checked="${k === state.day}" data-day="${k}" title="${d.long}"><span>${d.rel ?? d.weekday}</span><b>${d.dm}</b></button>`)
     .join('');
   for (const el of RADIO_ROWS) roving(el);
-  renderFold(depths.length > 1 ? `${t(`group.${cur}`)} · ${depthLabel(state.layer)}` : t(`group.${cur}`));
+  renderFold(depths.length > 1 && (!simple || isExtraLayer(state.layer, cur)) ? `${t(`group.${cur}`)} · ${depthLabel(state.layer)}` : t(`group.${cur}`));
   renderLegend();
+  renderExtra(ids);
 }
+
+// Overview showing a layer it has no button for (a shared link, or chosen in the full view): say so, offer the way back.
+const extraEl = document.getElementById('extralayer');
+function renderExtra(ids) {
+  const g = groupOf(state.layer);
+  const back = [SIMPLE_LAYER[g], SIMPLE_LAYER.moist].find((id) => id && ids.includes(id));
+  extraEl.hidden = !(state.mode === 'simple' && isExtraLayer(state.layer, g) && back);
+  if (extraEl.hidden) return;
+  const L = state.manifest.maps.layers.find((x) => x.id === back);
+  extraEl.innerHTML = `<span>${t('mode.extra')}</span> <button type="button" class="linkbtn" data-layer="${back}">${t('mode.back', { name: layerName(L) })}</button>`;
+}
+extraEl.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-layer]');
+  if (!b) return;
+  pickLayer(b.dataset.layer);
+  document.querySelector('#controls [data-group][aria-checked="true"]')?.focus(); // the button just removed itself
+});
+
+// The "Podrobně" button (in the header; on narrow phones in the status row): pressed = details shown.
+const modeButtons = document.querySelectorAll('[data-mode-toggle]');
+function renderModeSwitch() {
+  modeButtons.forEach((b) => b.setAttribute('aria-pressed', String(state.mode === 'full')));
+}
+function setMode(mode, to) {
+  if (!isMode(mode) || mode === state.mode) return;
+  state.mode = mode;
+  saveSettings({ mode });
+  // the visitor chose: a link's view ends, or a reload would bring it back
+  try {
+    tabStore?.removeItem(LINK_KEY);
+  } catch {
+    /* ignore */
+  }
+  const url = new URL(location.href);
+  if (url.searchParams.has(VIEW_PARAM)) {
+    url.searchParams.delete(VIEW_PARAM);
+    history.replaceState(history.state, '', url);
+  }
+  document.body.dataset.mode = mode;
+  renderModeSwitch();
+  renderControls();
+  drawPanel();
+  writeHash();
+  if (to !== undefined) reveal(to); // the button was inside the panel: take the visitor to what it promised
+}
+// Scroll to and focus the soil picker or a card's settings; otherwise start the full view from its top.
+function reveal(to) {
+  const el = to && panel.querySelector(`details[data-id="${CSS.escape(to)}"]`);
+  if (!el) {
+    panel.scrollTop = 0;
+    panel.querySelector('h2')?.focus({ preventScroll: true });
+    return;
+  }
+  for (let d = el; d; d = d.parentElement?.closest('details')) d.open = true;
+  const edit = el.querySelector('details.edit');
+  if (edit) edit.open = true;
+  const target = (edit ?? el).querySelector('summary');
+  target.scrollIntoView({ block: 'center' });
+  target.focus({ preventScroll: true });
+}
+modeButtons.forEach((b) => b.addEventListener('click', () => setMode(state.mode === 'full' ? 'simple' : 'full')));
+renderModeSwitch();
 
 // Phones: the quantity and depth rows fold away behind one button (the days and the legend stay), so more of the map shows.
 const foldEl = document.getElementById('ctlfold');
@@ -429,6 +514,15 @@ function renderLegend() {
       return `<span style="left:${pos(v)}%">${text}</span>`;
     })
     .join('');
+  if (state.mode === 'simple' && L.unit === '% VVK') {
+    // overview: the same colour bar, marked with the words the cards use
+    const words = [[15, 'vvk.dry'], [60, 'vvk.ok'], [85, 'mode.wet'], [115, 'mode.over']]
+      .filter(([v]) => v > lo && v < hi)
+      .map(([v, key]) => `<span style="left:${pos(v)}%">${t(key)}</span>`)
+      .join('');
+    legendEl.innerHTML = `<div class="legend-head"><span>${layerName(L)}</span></div><div class="legend-bar" style="background:linear-gradient(to right, ${grad})"></div><div class="legend-marks">${words}</div>`;
+    return;
+  }
   const note = L.id === 'pctvvk40' ? `<p class="legend-note" title="${esc2(climRef())}">${t('legend.note.pct')}</p>` : L.id === 'anomt5' ? `<p class="legend-note">${t('legend.note.anom')}</p>` : L.unit === '% VVK' ? `<p class="legend-note">${t('legend.note.vvk')}</p>` : L.id === 'frost' ? `<p class="legend-note">${t('legend.note.frost')}</p>` : '';
   legendEl.innerHTML = `<div class="legend-head"><span>${layerName(L)}</span><span class="muted">${unitLabel(L.unit)}</span></div><div class="legend-bar${L.id === 'frost' ? ' checker' : ''}" style="background:linear-gradient(to right, ${grad})"></div><div class="legend-marks">${marks}</div>${note}`;
 }
@@ -440,6 +534,7 @@ function pickLayer(id) {
   saveSettings({ layer: state.layer });
   updateImage();
   renderControls();
+  if (state.mode === 'simple') drawPanel();
   writeHash();
 }
 
@@ -448,7 +543,8 @@ const onGroupClick = (e) => {
   if (!b) return;
   const g = b.dataset.group;
   const ids = state.manifest.maps.layers.map((L) => L.id).filter((id) => groupOf(id) === g);
-  pickLayer([lastOfGroup[g], DEFAULT_OF_GROUP[g], ids[0]].find((id) => id && ids.includes(id)));
+  const pref = state.mode === 'simple' ? [SIMPLE_LAYER[g]] : [lastOfGroup[g], DEFAULT_OF_GROUP[g]];
+  pickLayer([...pref, ids[0]].find((id) => id && ids.includes(id)));
 };
 groupsEl.addEventListener('click', onGroupClick);
 groups2El.addEventListener('click', onGroupClick);
@@ -538,7 +634,7 @@ function renderStatus() {
   }
   const sat = s.lastSsm ? t('status.sat', { date: date(s.lastSsm) }) : t('status.nosat');
   const age = s.generated ? t('status.updated', { ago: ageText((Date.now() - Date.parse(s.generated)) / 3_600_000) }) : '';
-  const info = `<strong>${t('status.asof', { time: fmtDateTime(s.analysisTime) })}</strong><span class="sep xs-hide">·</span><span class="xs-hide">${sat}</span>${age ? `<span class="sep">·</span>${age}` : ''}`;
+  const info = `<strong>${t('status.asof', { time: fmtDateTime(s.analysisTime) })}</strong><span class="sep xs-hide">·</span><span class="xs-hide">${sat}</span>${age ? `<span class="sep${s.state === 'stale' ? '' : ' xs-hide'}">·</span><span${s.state === 'stale' ? '' : ' class="xs-hide"'}>${age}</span>` : ''}`;
   const warn = (s.state === 'stale' && !s.test ? `<span class="warnword">${t('status.stale')}</span><span class="sep"></span>` : '')
     + (s.newerFormat ? `<span class="warnword">${t('status.newer')}</span><span class="sep"></span>` : '')
     + (s.fallback && !s.test ? `<span class="warnword" title="${t('status.fallbacktip', { time: fmtDateTime(s.fallback.stationsUntil) })}">${t('status.fallback')}</span><span class="sep"></span>` : '');
@@ -724,14 +820,35 @@ function closePanel() {
 // A selector for the same control after the panel is re-rendered (keyboard focus survives a redraw).
 function sameControl(a) {
   if (!a || !panel.contains(a)) return null;
-  for (const k of ['act', 'set', 'opt', 'day']) if (a.dataset?.[k] !== undefined) return `${a.tagName.toLowerCase()}[data-${k}="${CSS.escape(a.dataset[k])}"]`;
+  for (const k of ['act', 'set', 'opt', 'day', 'wv']) if (a.dataset?.[k] !== undefined) return `${a.tagName.toLowerCase()}[data-${k}="${CSS.escape(a.dataset[k])}"]`;
   const det = a.closest('details[data-id]');
   if (a.tagName === 'SUMMARY' && det) return `details[data-id="${CSS.escape(det.dataset.id)}"] > summary`;
   return null;
 }
 
+// The construction rules and hourly weather are fetched only when somebody looks at them.
+function ensureWork() {
+  const P = state.point;
+  if (state.regime !== 's' || !P?.cell || P.workAsked) return;
+  P.workAsked = true;
+  const here = () => state.point?.lat === P.lat && state.point?.lng === P.lng;
+  import('./work/index.js')
+    .then((m) => m.openWork(BASE, P.lat, P.lng, () => here() && drawPanel()))
+    .then(
+      (work) => here() && ((state.point.work = work), drawPanel()),
+      (err) => {
+        console.error(err);
+        if (here()) {
+          state.point.workError = true;
+          drawPanel();
+        }
+      },
+    );
+}
+
 function drawPanel() {
   if (!state.point) return;
+  ensureWork();
   // focus the heading when the panel opens, and again when the data arrive and the panel is redrawn under it
   const focusHead = panel.hidden || document.activeElement === panel.querySelector('h2');
   const again = focusHead ? null : sameControl(document.activeElement);   // the redraw replaces the button that had focus
@@ -746,7 +863,9 @@ panelEvents(panel, {
   close: closePanel,
   collapse: toggleSheet,
   setDay,
+  setMode,
   redraw: drawPanel,
+  work: () => state.point?.work ?? null,
   setOption(id) {
     const P = state.point;
     if (!P) return;
@@ -775,6 +894,7 @@ function parseHash() {
   const q = new URLSearchParams(location.hash.slice(1));
   const p = q.get('p')?.split(',').map(Number);
   if (p?.length === 2 && p.every(Number.isFinite)) out.p = p;
+  if (q.get('r')) out.r = q.get('r');
   if (q.get('l')) out.l = q.get('l');
   if (q.get('d') !== null && /^\d$/.test(q.get('d'))) out.d = Number(q.get('d'));
   if (/^[\w-]{1,12}$/.test(q.get('o') ?? '')) out.o = q.get('o');
@@ -783,6 +903,8 @@ function parseHash() {
 
 function writeHash() {
   const q = new URLSearchParams();
+  // a link that named the other field of work keeps naming it, or a reload would switch back
+  if (state.regime === 's' || hash.r) q.set('r', state.regime);
   if (state.point) q.set('p', `${state.point.lat.toFixed(4)},${state.point.lng.toFixed(4)}`);
   if (state.layer) q.set('l', state.layer);
   if (state.manifest?.days && state.day !== defaultDayIndex(state.manifest.days)) q.set('d', state.day);
@@ -816,14 +938,20 @@ manifestReady.then(() => {
     renderControls();
     drawPanel();
   };
+  // construction results age (the forecast goes stale): redraw them unless somebody is typing there
+  const refreshWork = () => {
+    if (state.regime === 's' && !panel.contains(document.activeElement)) drawPanel();
+  };
   setInterval(() => {
     renderStatus();
     refreshLabels();
+    refreshWork();
   }, 60_000);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) {
       renderStatus();
       refreshLabels();
+      refreshWork();
     }
   });
   if (hash.p) openPoint(hash.p[0], hash.p[1], { fly: true, opt: hash.o ?? null });

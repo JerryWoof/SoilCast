@@ -899,3 +899,97 @@ body.mappage .sitefoot { position: relative; display: flex; flex-wrap: wrap; ali
 .ens-tab .ens-p.bad { background: var(--bad-bg); color: var(--bad); }
 .ens-tab .ens-t { white-space: nowrap; }
 .ens-credit { margin-top: 4px; }
+
+/* ---------- overview / detailed view ---------- */
+.statusrow { display: flex; align-items: center; flex: none; border-bottom: 1px solid var(--line); }
+.statusrow .status { flex: 1; min-width: 0; border-bottom: 0; }
+.statusrow:has(.status.missing, .status.preview, .status.stale) { background: var(--warn-bg); }
+/* One "Podrobně" button, the same as on meteoverdict.cz: filled = details shown */
+.modebtn { flex: none; height: 30px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--muted); font: inherit; font-size: 0.78rem; font-weight: 650; cursor: pointer; }
+.modebtn:hover { color: var(--fg); }
+.modebtn[aria-pressed='true'] { background: var(--fg); border-color: var(--fg); color: var(--surface); }
+/* on the right: the field of work, then Details, languages and the colour mode */
+#regime { margin-left: auto; }
+#regime + .modebtn, #regime ~ .langsw { margin-left: 0; }
+.modebtn.in-status { display: none; }
+/* phones: the header has no room for it (the menu would be cut), so it sits at the end of the status line */
+@media (max-width: 640px) {
+  .modebtn.in-header { display: none; }
+  .modebtn.in-status { display: block; height: 24px; margin: 2px 8px 3px 0; padding: 0 8px; font-size: 0.72rem; }
+  .statusrow .status { padding-right: 6px; }
+  .statusrow .status .sep { margin: 0 4px; }
+}
+.moremode .linkbtn { text-align: left; }
+.extralayer { margin: 0; font-size: 0.74rem; color: var(--muted); line-height: 1.35; }
+.extralayer .linkbtn { font-size: inherit; }
+.tv.word { text-transform: none; }
+.tv.word::first-letter { text-transform: uppercase; }
+.snotes { margin: 4px 0 0; }
+.snote { margin: 4px 0 0; font-size: 0.8rem; color: var(--muted); }
+.snote b { color: var(--fg); font-weight: 600; }
+.snote.warn, .snote.warn b { color: var(--warn); }
+.moremode { margin: 12px 0 0; }
+.moremode .fine { margin-top: 4px; }
+.card .own .linkbtn { font-size: inherit; }
+@media (max-width: 460px) { .status .xxs-hide { display: none; } }
+@media print { .modebtn { display: none !important; } }
+
+/* Agriculture / Construction: the look of the neighbouring "Podrobně" button */
+.regimesw { display: flex; flex: none; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); overflow: hidden; background: var(--surface); }
+.regimesw button { display: flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 0.78rem; font-weight: 650; cursor: pointer; }
+.regimesw button:hover { color: var(--fg); }
+.regimesw button[aria-checked='true'] { background: var(--fg); color: var(--surface); }
+.regimesw svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.regimesw .short { display: none; }
+#regimeslot:empty { display: none; }
+#regimeslot { flex: none; margin-right: 8px; }
+#regimeslot .regimesw button { height: 28px; }
+@media (max-width: 900px) {
+  .regimesw .long, .regimesw svg { display: none; }
+  .regimesw .short { display: inline; }
+}
+@media (max-width: 460px) {
+  #regimeslot { margin: 2px 4px 3px 0; }
+  #regimeslot .regimesw button { height: 22px; padding: 0 7px; font-size: 0.72rem; }
+}
+@media print { .regimesw { display: none !important; } }
+
+/* a card that asks for a value or has no state for a day */
+.dot.none { background: var(--line-strong); }
+.pill.none { background: var(--surface-2); color: var(--muted); }
+.pill.none i { background: var(--muted); }
+.sd.none i { background: var(--line-strong); }
+.wform { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
+.wfield { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.85rem; }
+.wfield select, .wfield input { font: inherit; max-width: 100%; }
+.wfield input { width: 6.5em; }
+.wfield .missing { border-color: var(--accent); }
+.wrange { color: var(--bad); font-size: 0.78rem; flex-basis: 100%; }
+
+/* overview: the soil profile, one row per depth with soil, moisture and temperature */
+.mprof { list-style: none; margin: 0; padding: 0; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); background: var(--surface); }
+.mprof li { display: flex; align-items: stretch; gap: 10px; border-top: 1px solid var(--line); }
+.mprof li:first-child { border-top: 0; }
+.mprof .mz { flex: none; width: 74px; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 650; }
+.mprof .mz small { font-weight: 500; margin-left: 2px; }
+.mprof .mz.rock { background: repeating-linear-gradient(135deg, var(--line-strong) 0 4px, var(--surface-2) 4px 9px); }
+.mprof .mw { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 8px 0; font-size: 0.86rem; }
+.mprof .mn .muted, .mprof .mm { font-size: 0.78rem; }
+.mprof .mm { display: block; }
+.mprof .mm .vtrack { display: block; margin-top: 3px; }
+.mprof .mt { flex: none; min-width: 3.2em; text-align: right; align-self: center; padding-right: 12px; font-weight: 650; font-variant-numeric: tabular-nums; }
+
+.plot { margin: 0; font-size: 0.86rem; }
+.plot div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.plot dt { color: var(--muted); }
+.plot dd { margin: 0; text-align: right; font-weight: 500; }
+.card .fbody > .fold { margin: 0 0 6px; }
+.card .fbody > .fold:last-child { margin-bottom: 0; }
+.fbody .todo { margin: 6px 0; padding-left: 8px; border-left: 3px solid var(--warn); }
+.fbody .todo ul { margin: 2px 0 0; padding-left: 16px; }
+.fbody .todo li { margin: 2px 0; color: var(--muted); }
+.fbody .todo strong { color: var(--fg); font-weight: 600; }
+.ftitle small { display: block; font-weight: 400; font-size: 0.74rem; color: var(--muted); }
+.fbody .fact { margin: 2px 0; }
+.jback { align-self: flex-start; border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+.cards h3.sec.also { color: var(--muted); }

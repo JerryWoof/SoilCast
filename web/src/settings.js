@@ -17,6 +17,7 @@ export const DEFAULTS = {
   ngentle: false, // slope up to 5° and a crop on the land
   showTheta: false,
   ctlFolded: false, // phones: the map controls folded down to the days and the legend
+  mode: 'simple', // simple (overview) | full (everything); see initialMode
 };
 
 // Stored values end up in the page's HTML: keep only the types the defaults have (numbers stay numbers, short plain strings).
@@ -50,6 +51,36 @@ export function initialFolded(stored, vp) {
   return typeof stored?.ctlFolded === 'boolean' ? stored.ctlFolded : isShortPhone(vp);
 }
 
+/**
+ * New visitors start in the overview; anyone who used the site before the switch existed (stored settings
+ * without a mode) keeps the full view, so nothing changes under their hands.
+ */
+export function initialMode(stored, otherKeys = false) {
+  if (stored?.mode === 'simple' || stored?.mode === 'full') return stored.mode;
+  return otherKeys || (stored && Object.keys(stored).length) ? 'full' : 'simple';
+}
+
+// written only by an earlier visit: the language switch and the opened panel sections
+const EARLIER_KEYS = ['soilcast.lang', 'soilcast.panel.open.v2'];
+function visitedBefore() {
+  try {
+    return EARLIER_KEYS.some((k) => (globalThis.localStorage?.getItem(k) ?? null) !== null);
+  } catch {
+    return false;
+  }
+}
+
+/** Keeps the first visit's view (only the view: the other defaults must stay unsaved). */
+export function rememberMode() {
+  const { mode } = loadSettings();
+  try {
+    const stored = JSON.parse(globalThis.localStorage?.getItem(KEY) ?? '{}') ?? {};
+    if (stored.mode !== mode) globalThis.localStorage?.setItem(KEY, JSON.stringify({ ...stored, mode }));
+  } catch {
+    /* storage unavailable */
+  }
+}
+
 let cached = null;
 
 export function loadSettings() {
@@ -60,7 +91,7 @@ export function loadSettings() {
   } catch {
     stored = {};
   }
-  cached = clean({ ...DEFAULTS, ...stored, ctlFolded: initialFolded(stored), irrigation: { ...DEFAULTS.irrigation, ...(stored.irrigation ?? {}) }, traffic: { ...DEFAULTS.traffic, ...(stored.traffic ?? {}) } });
+  cached = clean({ ...DEFAULTS, ...stored, ctlFolded: initialFolded(stored), mode: initialMode(stored, visitedBefore()), irrigation: { ...DEFAULTS.irrigation, ...(stored.irrigation ?? {}) }, traffic: { ...DEFAULTS.traffic, ...(stored.traffic ?? {}) } });
   return cached;
 }
 

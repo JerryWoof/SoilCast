@@ -2,32 +2,37 @@
 
 import './soilpit.css';
 import { bandChart, barChart, soilPitChart, pitLegend, pitDetails, seriesChart, attachTooltips } from './charts.js';
-import { soilOf, mapSoil, simulatedLine, applyOption, optionLabel, describeTexture, shareText, coverOption } from './soil.js';
-import { t, tp, fmtPct, fmtInt } from './i18n.js';
+import { soilOf, mapSoil, simulatedLine, applyOption, optionLabel, describeTexture, shareText, coverOption, gwText, plainTexture, classColor, textureInk, textureGroup } from './soil.js';
+import { t, tp, fmtPct, fmtInt, locale } from './i18n.js';
 import { eraEn } from './lang/data-en.js';
 import { getLang } from './i18n.js';
 import {
   CROPS, RAIN_DEFAULT, coverName, confName, textureOf, STATUS, FLAG, has, fmtNum, vvkWord,
-  climRows, pctWord, sowingDay, sowingRegion, winter, trafficability, nConditions, frozenAt, irrigation, IRRIGATION_RAIN, dayRain, rain48,
+  climRows, pctWord, sowingDay, sowingRegion, winter, trafficability, TRAFFIC_DEFAULT, nConditions, frozenAt, irrigation, IRRIGATION_RAIN, dayRain, rain48,
 } from './cards.js';
-import { loadSettings, saveSettings } from './settings.js';
+import { loadSettings, saveSettings, DEFAULTS } from './settings.js';
 import { hasErosion, forecastDays, dayLines, longTermText, lpisText, actualLossText, hasVumop, foldHint, LPIS_URL, VUMOP_URL } from './erosion.js';
 import { climReference, inDroughtSeason, droughtLabel } from './manifest.js';
 import { probText, probLevel } from './ens.js';
 import { formatBpej, krLine, calendarBan, typeShort, nTypes, krNames } from './bpej.js';
+import { winterMatters, erosionMatters, linkedSection, DROUGHT_NOTE_FROM } from './mode.js';
+import { TILES, cardsOf, knownUntil, nextDate, offered, plotFacts, verdictOf } from './work/pick.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const deg = (v) => (v === null || v === undefined ? '—' : `${fmtNum(v)} °C`);
 const pct = fmtPct;
 const nvzUrl = () => t('nvz.url');
-const ICON = { ok: '✓', border: '!', bad: '✕' };
-// Which ">" sections are open, kept per visitor (storage can be missing or throw).
+const ICON = { ok: '✓', border: '!', bad: '✕', none: '–' };
+// Which ">" sections are open, kept per visitor (storage can be missing or throw). The construction
+// rows are kept only while the tab lives: a new visit starts with everything closed.
 const OPEN_KEY = 'soilcast.panel.open.v2';
-const openDetails = new Set(loadOpen());
-function loadOpen() {
+const JOBS_KEY = 'pudomer.jobs.open';
+const ofJobs = (id) => /^(card-[arw]-|w-)/.test(id);
+const openDetails = new Set([...loadOpen('localStorage', OPEN_KEY), ...loadOpen('sessionStorage', JOBS_KEY)]);
+function loadOpen(store, key) {
   try {
     // v1 started with the profile open and stored that default; v2 only holds sections the visitor opened.
-    const v = JSON.parse(globalThis.localStorage?.getItem(OPEN_KEY) ?? '[]');
+    const v = JSON.parse(globalThis[store]?.getItem(key) ?? '[]');
     return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [];
   } catch {
     return [];
@@ -35,7 +40,8 @@ function loadOpen() {
 }
 function saveOpen() {
   try {
-    globalThis.localStorage?.setItem(OPEN_KEY, JSON.stringify([...openDetails]));
+    globalThis.localStorage?.setItem(OPEN_KEY, JSON.stringify([...openDetails].filter((x) => !ofJobs(x))));
+    globalThis.sessionStorage?.setItem(JOBS_KEY, JSON.stringify([...openDetails].filter(ofJobs)));
   } catch {
     /* ignore */
   }
@@ -110,6 +116,8 @@ function panelHtml(state) {
 
   const opt = selectedOption(P);
   const p = applyOption(P.cell, opt, state.manifest?.blocks?.format?.daily);
+  if (state.regime === 's') return buildingHtml(state, p, opt);
+  if (state.mode === 'simple') return simpleHtml(state, p, opt);
   const s = p.static;
   const d = state.day;
   const lab = state.labels[d];
@@ -124,15 +132,9 @@ function panelHtml(state) {
     s.confidence !== null ? `<span class="badge conf${s.confidence} tipped" tabindex="0" data-tip="${esc(t('chip.conf.tip'))}">${t('chip.conf', { level: confName(s.confidence) })}</span>` : '',
   ].join('');
 
-  const dayNav = `<div class="daynav">
-      <button type="button" data-day="${d - 1}" ${d === 0 ? 'disabled' : ''} aria-label="${t('daynav.prev')}">‹</button>
-      <div><strong>${lab.rel ? `${lab.rel} · ${esc(lab.long)}` : esc(cap(lab.long))}</strong>${d > 0 ? `<span class="muted"> · ${t('daynav.fcday', { n: d })}</span>` : ''}</div>
-      <button type="button" data-day="${d + 1}" ${d >= state.labels.length - 1 ? 'disabled' : ''} aria-label="${t('daynav.next')}">›</button>
-    </div>`;
-
   return `${header(state, elev)}
     ${optBanner(P, opt, state)}
-    ${dayNav}
+    ${dayNav(state)}
     ${heroTiles(p, d, lab)}
     ${dayStrip(p, state)}
     ${profileSection(p, d, settings, state, opt)}
@@ -154,15 +156,286 @@ function panelHtml(state) {
     ${fold('soil', t('sec.soil'), `<div class="chips">${chips}</div>${soilLines(state, p, opt)}`, soilHint(state))}
     ${stationSection(state)}
     </div>
-    <footer class="pfoot">
+    ${panelFoot()}`;
+}
+
+function dayNav(state) {
+  const d = state.day;
+  const lab = state.labels[d];
+  return `<div class="daynav">
+      <button type="button" data-day="${d - 1}" ${d === 0 ? 'disabled' : ''} aria-label="${t('daynav.prev')}">‹</button>
+      <div><strong>${lab.rel ? `${lab.rel} · ${esc(lab.long)}` : esc(cap(lab.long))}</strong>${d > 0 ? `<span class="muted"> · ${t('daynav.fcday', { n: d })}</span>` : ''}</div>
+      <button type="button" data-day="${d + 1}" ${d >= state.labels.length - 1 ? 'disabled' : ''} aria-label="${t('daynav.next')}">›</button>
+    </div>`;
+}
+
+// Caveats are the same in both views.
+function panelFoot() {
+  return `<footer class="pfoot">
       <p><span class="beta">${t('beta')}</span> ${t('foot.beta', { links: `<a href="${t('url.intersucho')}" target="_blank" rel="noopener">Intersucho</a>, <a href="https://agropocasi.cz/" target="_blank" rel="noopener">Agropočasí</a>` })}</p>
       <p>${t('foot.soilmap')}</p>
       <p>${t('foot.disclaimer')}</p>
     </footer>`;
 }
 
+// ---------- overview ----------
+function simpleHtml(state, p, opt) {
+  const s = p.static;
+  const d = state.day;
+  const lab = state.labels[d];
+  const settings = loadSettings();
+  const elev = s.elev !== null ? ` · ${Math.round(s.elev)} ${t('elev')}` : '';
+  const month = Number(String(lab.date).slice(5, 7));
+  return `${header(state, elev)}
+    ${optBanner(state.point, opt, state)}
+    ${dayNav(state)}
+    ${heroTiles(p, d, lab, true)}
+    ${dayStrip(p, state)}
+    ${simpleNotes(state, p, opt)}
+    <h3 class="sec">${t('sec.decide')}</h3>
+    <div class="cards">
+    ${sowingCard(p, state, settings, true)}
+    ${trafficCard(p, state, settings, true)}
+    ${irrigationCard(p, state, settings, true)}
+    ${winterMatters(p, state.labels, month) ? winterCard(p, state, true) : ''}
+    </div>
+    ${miniProfile(p, d)}
+    ${simpleFolds(state, p, opt, settings)}
+    <div class="moremode">
+      <button type="button" class="linkbtn" data-act="mode-full">${t('mode.more')}</button>
+    </div>
+    ${panelFoot()}`;
+}
+
+/** Erosion when it matters, plus the section with the values of a layer the overview has no button for. */
+function simpleFolds(state, p, opt, settings) {
+  const d = state.day;
+  const linked = linkedSection(state.layer);
+  const body = [
+    linked === 'profile' ? profileSection(p, d, settings, state, opt) : '',
+    linked === 'clim' ? climSection(state, p, d) : '',
+    linked === 'erosion' || erosionMatters(p, d) ? erosionSection(state, p, d) : '',
+  ].join('');
+  return body ? `<div class="folds">${body}</div>` : '';
+}
+
+/** What the overview must not lose: drought, water cell, missing soil map, how sure the estimate is. */
+function simpleNotes(state, p, opt) {
+  const s = p.static;
+  const base = state.point.cell.static;
+  const out = [];
+  const m = state.manifest;
+  const c = climRows(p, state.day);
+  if (c.drought !== null && c.drought >= DROUGHT_NOTE_FROM && inDroughtSeason(m, state.labels[state.day]?.date)) {
+    out.push(`<p class="snote warn"><b>${esc(droughtLabel(m, getLang()) ?? '')}:</b> S${c.drought - 1} · ${t(`drought.c.${c.drought}`)}</p>`);
+  }
+  if (base.water === 1) out.push(`<p class="snote">${t('line.water')}</p>`);
+  if ('soil_src' in base && !base.soil_src && opt?.kind !== 'soil') out.push(`<p class="snote warn">${t('mode.nomap')} <button type="button" class="linkbtn" data-act="mode-full" data-to="picker">${t('mode.nomap.pick')}</button></p>`);
+  const tex = textureOf(s.texture);
+  const conf = s.confidence !== null && s.confidence !== undefined ? t('chip.conf', { level: confName(s.confidence) }) : '';
+  const line = [tex ? t('mode.soil', { name: tex[0] }) : '', conf].filter(Boolean).join(' · ');
+  if (line) out.push(`<p class="snote soil${s.confidence === 0 ? ' warn' : ''}">${line}</p>`);
+  return out.length ? `<div class="snotes">${out.join('')}</div>` : '';
+}
+
+// ---------- simplified soil profile (overview) ----------
+// One table: each row has the soil, its moisture and its temperature. The depths are the ones the
+// moisture is published for, so no number here is derived from another.
+const BANDS = [
+  { from: 0, to: 10, label: '0–10', t: 't5', vvk: '0-10' },
+  { from: 0, to: 40, label: '0–40', t: 't20', vvk: '0-40' },
+  { from: 0, to: 100, label: '0–100', t: 't50', vvk: '0-100' },
+  { from: 100, to: 200, label: '100–200', t: 't150', vvk: null },
+];
+
+/** The class that fills most of the band. */
+function bandClass(layers, from, to) {
+  const thick = new Map();
+  for (const l of layers) {
+    const cm = Math.min(l.to, to) - Math.max(l.from, from);
+    if (cm > 0 && l.cls !== null) thick.set(l.cls, (thick.get(l.cls) ?? 0) + cm);
+  }
+  return [...thick].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+}
+
+function miniProfile(p, d) {
+  const soil = soilOf(p.static);
+  if (!soil.hasLayers) return '';
+  const tt = p.daily.t;
+  const temp = (k) => tt[k]?.[d] ?? (tt[`${k}_min`]?.[d] != null && tt[`${k}_max`]?.[d] != null ? (tt[`${k}_min`][d] + tt[`${k}_max`][d]) / 2 : null);
+  const rows = BANDS.map((b) => {
+    const rock = soil.bedrock !== null && soil.bedrock <= b.from;
+    const cls = rock ? null : bandClass(soil.layers, b.from, b.to);
+    if (!rock && cls === null) return '';
+    const inBand = soil.layers.filter((l) => l.from < b.to && l.to > b.from);
+    const stones = rock ? 0 : Math.round(inBand.reduce((a, l) => a + l.cfvo * (Math.min(l.to, b.to) - Math.max(l.from, b.from)), 0) / (b.to - b.from));
+    const v = b.vvk && !rock ? p.daily.vvk?.[b.vvk]?.[d] ?? null : null;
+    const moist = v === null ? '' : `<span class="mm"><b>${v > 100 ? t('moist.overfc') : pct(v)}</b> ${v > 100 ? pct(v) : vvkWord(v).toLowerCase()}<span class="vtrack"><span class="vfill${v > 100 ? ' over' : ''}" style="width:${Math.max(0, Math.min(100, (v / 130) * 100))}%"></span><span class="vfc" style="left:${(100 / 130) * 100}%"></span></span></span>`;
+    const facts = [
+      stones >= 5 ? t('soil.stony', { n: stones }) : '',
+      !rock && soil.bedrock !== null && soil.bedrock < b.to ? t('soil.rock', { z: Math.round(soil.bedrock) }) : '',
+    ].filter(Boolean);
+    const value = temp(b.t);
+    const colour = rock ? '' : ` style="background:${classColor(cls)};color:${textureInk(textureGroup(cls))}"`;
+    return `<li><span class="mz${rock ? ' rock' : ''}"${colour}>${b.label}<small> cm</small></span>
+      <span class="mw"><span class="mn"><b>${rock ? cap(t('pit.rock')) : cap(plainTexture(cls))}</b>${facts.length ? ` <span class="muted">${facts.join(' · ')}</span>` : ''}</span>${moist}</span>
+      <span class="mt">${value === null ? '' : `${fmtNum(value, 0)} °C`}</span></li>`;
+  }).join('');
+  const water = soil.gw !== null ? `<p class="snote">${esc(cap(gwText(soil, 'soil.gw')))}</p>` : '';
+  return `<h3 class="sec">${t('sec.profile')} <span class="muted">${t('mini.head')}</span></h3><ol class="mprof">${rows}</ol>${water}`;
+}
+
+// ---------- construction ----------
+// The same header, days, tiles, cards and folds as above; only the decisions differ (work/).
+function airTile(air) {
+  return `<div class="tile moist">
+      <span class="tl">${t('tile.air')}</span>
+      <span class="tv">${fmtNum(air.min, 0)} – ${fmtNum(air.max, 0)}<small> °C</small></span>
+      <span class="ts">${air.gust === null ? '' : t('tile.gust', { v: fmtNum(air.gust, 0) })}</span>
+    </div>`;
+}
+
+const czech = () => (getLang() === 'cs' ? '' : ' lang="cs"');
+
+// The basic view keeps what decides: the verdict, its main reason, a better day and the days ahead.
+// Further reasons, what it was worked out for and the inputs are in the detailed view; an input the
+// job cannot be judged without stays.
+// what one job says: the verdict, a better day, the days ahead and what it is judged from
+function jobParts(c, state) {
+  const simple = state.mode === 'simple';
+  const better = c.better ? state.labels.findIndex((l) => l.date === c.better.day) : -1;
+  const facts = [...new Set([c.grey, c.verdict, ...c.why].filter(Boolean))].slice(0, simple ? 1 : undefined);
+  return {
+    simple,
+    body: `${facts.map((x, i) => `<p class="${i ? 'fact' : 'verdict'}"${czech()}>${esc(x)}</p>`).join('')}${better >= 0 ? `<p><button type="button" class="linkbtn" data-day="${better}">${t('work.better', { day: esc(c.better.name) })}</button></p>` : ''}${!simple && c.assumed.length ? `<p class="fine">${t('work.assumed')} <span${czech()}>${esc(c.assumed.join(' · '))}</span></p>` : ''}${c.ask ? c.inputs : ''}${c.todo.length ? `<div class="todo"><b>${t('work.todo')}</b><ul${czech()}>${c.todo.slice(0, simple ? 2 : undefined).map((x) => `<li><strong>${esc(x.name)}.</strong> ${esc(x.why)}</li>`).join('')}</ul></div>` : ''}`,
+    stripHtml: c.days ? strip(state, (k) => c.days[state.labels[k].date] ?? { status: 'none', text: '—' }) : '',
+    settingsHtml: c.ask ? '' : c.inputs,
+  };
+}
+
+function jobCard(c, state, group) {
+  return card({
+    id: `w-${group}-${c.id}`,
+    title: `<span${czech()}>${esc(c.title)}${c.about ? `<small>${esc(c.about)}</small>` : ''}</span>`,
+    status: c.status,
+    statusText: c.text,
+    editLabel: t('work.edit'),
+    ...jobParts(c, state),
+  });
+}
+
+// the only job of its group needs no row of its own: it stands directly in the group
+function jobInline(c, state, group) {
+  const x = jobParts(c, state);
+  const edit = x.settingsHtml && !x.simple ? `<details class="edit" data-id="w-${group}-${c.id}"><summary>${t('work.edit')}</summary>${x.settingsHtml}</details>` : '';
+  return `${x.body}${x.stripHtml}${edit}`;
+}
+
+const MARK = { bad: 'bad', part: 'bad', border: 'border', ok: 'ok', none: 'none', map: 'none' };
+
+// the plot itself is not an activity: a few values about it stand on the start screen
+function plotSummary({ view, p }) {
+  const soil = soilOf(p.static);
+  const facts = plotFacts(view.cards);
+  const rows = [];
+  // the values come from the rules in Czech; in English they are translated here
+  const said = { 'může tu být': 'plot.v.may', 'nejspíš půjde': 'plot.v.likely', 'spíš nepůjde': 'plot.v.unlikely', nejisté: 'plot.v.unsure' };
+  const word = (x) => (said[x] ? t(said[x]) : x && getLang() === 'en' ? x.replace(' až ', '–').replace(',', '.').replace(',', '.') : x);
+  if (soil.hasLayers) {
+    const cls = bandClass(soil.layers, 0, 100);
+    if (cls !== null) rows.push([t('plot.soil'), cap(plainTexture(cls))]);
+    if (soil.bedrock !== null && soil.bedrock < 200) rows.push([t('plot.rock'), `${t('plot.depth')} ${Math.round(soil.bedrock)} cm`]);
+  }
+  const water = soil.gw !== null ? gwText(soil, 'soil.gw') : word(facts.water);
+  if (water) rows.push([t('plot.water'), water]);
+  if (facts.frost) rows.push([t('plot.frost'), word(facts.frost)]);
+  if (facts.soak) rows.push([t('plot.soak'), word(facts.soak)]);
+  if (!rows.length && !facts.more.length) return '';
+  return `<h3 class="sec">${t('plot.head')}</h3>
+    <dl class="plot">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+    ${facts.more.map((x) => `<p class="fact"${czech()}>${esc(x)}</p>`).join('')}
+    <p class="fine">${t('plot.src')}</p>`;
+}
+
+// one row for one kind of work, in the form of the farming decisions: it opens into its jobs
+function jobGroup(key, view, state) {
+  const dates = state.labels.map((l) => l.date);
+  const v = verdictOf(view.cards, key, dates[state.day]);
+  const { main, related } = cardsOf(view.cards, key);
+  const draw = (cards) => cards.map((c) => jobCard(c, state, key)).join('');
+  // when it can be done, if not today; a claim about later days only as far as they are known
+  const notes = [];
+  if (v.status === 'bad' || v.status === 'part') {
+    const next = nextDate(view.cards, key, dates, state.day);
+    const until = !next && knownUntil(view.cards, key, dates, state.day);
+    if (next) notes.push(cap(t('work.next', { day: state.labels[dates.indexOf(next)].long })));
+    else if (until) notes.push(cap(t('work.never', { day: new Date(`${until}T12:00:00Z`).toLocaleDateString(locale(), { timeZone: 'UTC', day: 'numeric', month: 'numeric' }) })));
+  }
+  const watch = v.blocker ? `<span>${t('work.watch')} <span lang="cs">${esc(v.blocker)}</span></span>` : '';
+  // a grey group names the job it is unsure about; a single job explains itself right below
+  const open = v.status === 'none' && main.length > 1 ? main.filter((c) => (c.days?.[dates[state.day]]?.status ?? c.status) === 'none') : [];
+  const unsure = open.length ? `<span>${t('work.unsure')} <span lang="cs">${esc(open.map((c) => c.title).join(', '))}</span></span>` : '';
+  const note = [...notes.map(esc), unsure, watch].filter(Boolean).join(' · ');
+  return card({
+    id: `a-${key}`,
+    title: t(`work.a.${key}`),
+    status: MARK[v.status],
+    statusText: t(`work.v.${v.status}`),
+    body: `${note ? `<p class="fact">${note}</p>` : ''}${main.length === 1 ? jobInline(main[0], state, key) : draw(main)}${related.length && state.mode !== 'simple' ? fold(`card-r-${key}`, t('work.related'), draw(related), '', 'related') : ''}`,
+  });
+}
+
+function jobList(view, state, p) {
+  if (!view || view.loading) return `<p class="pmsg loading"><span class="spinner" aria-hidden="true"></span>${t('work.loading')}</p>`;
+  if (view.error) return `<p class="snote warn">${t('work.error')}</p>`;
+  if (!view.cards.length) {
+    // jobs are judged from today on; a past day must say so instead of showing an empty panel
+    const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Prague' });
+    if (state.labels[state.day].date >= today) return '';
+    const now = state.labels.findIndex((l) => l.date === today);
+    return `<p class="snote">${t('work.past')}</p>${now >= 0 ? `<button type="button" class="jback" data-day="${now}">${t('work.today')}</button>` : ''}`;
+  }
+  return `<h3 class="sec">${t('sec.decide')}</h3>${offered(view.cards).map((key) => jobGroup(key, view, state)).join('')}${plotSummary({ view, p })}`;
+}
+
+function buildingHtml(state, p, opt) {
+  const s = p.static;
+  const d = state.day;
+  const lab = state.labels[d];
+  const simple = state.mode === 'simple';
+  const elev = s.elev !== null ? ` · ${Math.round(s.elev)} ${t('elev')}` : '';
+  let view = null;
+  try {
+    view = state.point.work?.view({ cell: p, manifest: state.manifest, day: lab.date }) ?? null;
+    if (state.point.workError) view = { error: true };
+  } catch (err) {
+    console.error(err);
+    view = { error: true };
+  }
+  const note = view?.updating ? t('work.updating') : view?.until ? t('work.until', { day: view.until.name }) : '';
+  // the same order as in farming: the day, its values, (details), the decisions, the rest
+  const settings = loadSettings();
+  return `${header(state, elev)}
+    ${optBanner(state.point, opt, state)}
+    ${dayNav(state)}
+    ${heroTiles(p, d, lab, simple, view?.air ? airTile(view.air) : '')}
+    ${dayStrip(p, state)}
+    ${simple ? '' : `${profileSection(p, d, settings, state, opt)}${weekSection(p, state, settings, false)}`}
+    ${note ? `<p class="snote">${note}</p>` : ''}
+    <div class="cards">${jobList(view, state, p)}</div>
+    ${simple
+      ? `${miniProfile(p, d)}<div class="moremode"><button type="button" class="linkbtn" data-act="mode-full">${t('work.more')}</button></div>`
+      : `<h3 class="sec">${t('sec.more')}</h3><div class="folds">${fold('soil', t('sec.soil'), soilLines(state, p, opt), soilHint(state))}</div>`}
+    <footer class="pfoot">
+      <p>${t('foot.soilmap')}</p>
+      <p>${t('foot.disclaimer')}</p>
+      <p>${t('work.src')} <a href="https://www.ecmwf.int/" target="_blank" rel="noopener">ECMWF</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
+      ${view?.stored ? `<p>${t('work.stored')} <button type="button" class="linkbtn" data-act="work-clear">${t('work.clear')}</button></p>` : ''}
+    </footer>`;
+}
+
 // ---------- hero ----------
-function heroTiles(p, d, lab) {
+function heroTiles(p, d, lab, simple = false, second = '') {
   const tt = p.daily.t;
   const v40 = p.daily.vvk?.['0-40']?.[d];
   const lo = p.daily.vvk_lo?.['0-40']?.[d];
@@ -181,17 +454,24 @@ function heroTiles(p, d, lab) {
     frozen || w.frostDepth ? `<span class="flag frost">❄ ${w.frostDepth >= 10 ? t('winter.s.deep', { n: w.frostDepth }) : t('tile.frozen')}</span>` : '',
     w.snow ? `<span class="flag snow">${t('flag.snow', { n: w.snow })}</span>` : '',
   ].join('');
+  const has40 = v40 !== null && v40 !== undefined;
+  const range = lo !== null && lo !== undefined ? t('tile.range', { lo: Math.round(lo), hi: Math.round(hi) }) : '';
+  // the overview leads with the word, the full view with the number
+  const moist = simple && has40
+    ? `<span class="tv word">${vvkWord(v40)}</span>
+      <span class="ts">${t('mode.awc', { v: pct(v40) })}${range ? ` · ${range}` : ''}</span>`
+    : `<span class="tv">${has40 ? Math.round(v40) : '—'}<small> ${t('unit.vvk')}</small></span>
+      <span class="ts">${vvkWord(v40)}${range ? ` · ${range}` : ''}</span>`;
   return `${flags ? `<div class="flags">${flags}</div>` : ''}<div class="tiles">
     <div class="tile temp">
       <span class="tl">${t('tile.temp')}</span>
       <span class="tv">${fmtNum(tt.t5_min[d])}<small> ${t('to')} </small>${fmtNum(tt.t5_max[d])}<small> °C</small></span>
       <span class="ts">${t('tile.temp.sub')}${frozen ? ` · <b>${t('tile.frozen')}</b>` : ''}</span>
     </div>
-    <div class="tile moist">
+    ${second || `<div class="tile moist">
       <span class="tl">${t('tile.moist')} <span class="beta">${t('beta')}</span></span>
-      <span class="tv">${v40 === null || v40 === undefined ? '—' : Math.round(v40)}<small> ${t('unit.vvk')}</small></span>
-      <span class="ts">${vvkWord(v40)}${lo !== null && lo !== undefined ? ` · ${t('tile.range', { lo: Math.round(lo), hi: Math.round(hi) })}` : ''}</span>
-    </div>
+      ${moist}
+    </div>`}
     ${rainTile}
   </div>`;
 }
@@ -227,7 +507,7 @@ function profileSection(p, d, settings, state, opt) {
       const hi = p.daily.vvk_hi?.[L]?.[d] ?? null;
       const mm = p.daily.avail_mm?.[L]?.[d] ?? null;
       const scale = (x) => Math.max(0, Math.min(100, (x / 130) * 100));
-      const name = t(`moist.bar.${L}`);
+      const name = state.regime === 's' ? '' : t(`moist.bar.${L}`); // seedbed and root zone are farming words
       return `<div class="vbar tipped" tabindex="0" data-tip="${esc(t('moist.tip', { L, v: pct(v), lo: pct(lo), hi: pct(hi), mm: mm !== null ? t('moist.tip.mm', { mm: Math.round(mm) }) : '' }))}">
         <div class="vlab"><b>${L.replace('-', '–')} cm</b> <span class="muted">${name}</span></div>
         <div class="vtrack">
@@ -439,7 +719,8 @@ function picker(state, opt) {
 }
 
 // ---------- week ----------
-function weekSection(p, state, settings) {
+// irrigationLine: the threshold of watering means something only in farming
+function weekSection(p, state, settings, irrigationLine = true) {
   const labels = state.labels.map((l) => cap(l.rel ?? l.weekday));
   const nDays = state.labels.length;
   const tt = p.daily.t;
@@ -468,7 +749,7 @@ function weekSection(p, state, settings) {
     unit: t('unit.vvk'),
     color: 'var(--moist)',
     selected: state.day,
-    refs: [{ v: 100, label: t('unit.fc'), cls: 'fc' }, { v: trig, label: t('week.irr', { n: trig }), cls: 'trig' }],
+    refs: [{ v: 100, label: t('unit.fc'), cls: 'fc' }, ...(irrigationLine ? [{ v: trig, label: t('week.irr', { n: trig }), cls: 'trig' }] : [])],
     domain: [Math.max(0, Math.min(...lo.filter((x) => x !== null), trig) - 10), Math.max(...hi.filter((x) => x !== null), 100) + 8],
     tip: (k) => t('week.tip.moist', { day: state.labels[k].long, v: pct(v[k]), lo: pct(lo[k]), hi: pct(hi[k]) }),
     title: t('week.moist.title', { n: nDays }),
@@ -524,15 +805,17 @@ function strip(state, fn) {
     .join('')}</div>`;
 }
 
-function card({ id, title, status, statusText, body, why, after, settingsHtml, stripHtml }) {
+function card({ id, title, status, statusText, body, why, after, settingsHtml, stripHtml, simple = false, own = false, caveat = '', editLabel = t('card.edit') }) {
   return `<details class="card fold ${status}" id="card-${id}" data-id="card-${id}">
     <summary><span class="dot ${status}" aria-hidden="true"></span><span class="ftitle">${title}</span>${pill(status, statusText)}${CHEV}</summary>
     <div class="fbody">
     ${body}
     ${stripHtml ?? ''}
-    ${why ? `<p class="why"><b>${t('card.why')}</b> ${why}</p>` : ''}
+    ${why && !simple ? `<p class="why"><b>${t('card.why')}</b> ${why}</p>` : ''}
+    ${simple && caveat ? `<p class="why">${caveat}</p>` : ''}
     ${after ?? ''}
-    ${settingsHtml ? `<details class="edit" data-id="${id}"><summary>${t('card.edit')}</summary>${settingsHtml}</details>` : ''}
+    ${settingsHtml && !simple ? `<details class="edit" data-id="${id}"><summary>${editLabel}</summary>${settingsHtml}</details>` : ''}
+    ${simple && own ? `<p class="fine own">${t('mode.own')} <button type="button" class="linkbtn" data-act="mode-full" data-to="card-${id}">${t('card.edit')}</button></p>` : ''}
     </div>
   </details>`;
 }
@@ -541,7 +824,7 @@ const sowText = (st) => t(`status.${st}`);
 /** End a sentence with one full stop (Czech dates such as '10. 5.' already end with one). */
 const dot = (s) => (s.endsWith('.') ? s : `${s}.`);
 
-function sowingCard(p, state, settings) {
+function sowingCard(p, state, settings, simple = false) {
   const crop = CROPS.find((c) => c.id === settings.crop) ?? CROPS[0];
   const th = { temp: crop.temp, days: crop.days, ...(settings.cropThresholds[crop.id] ?? {}) };
   const { kr, basis } = sowingRegion(p.static);
@@ -564,6 +847,9 @@ function sowingCard(p, state, settings) {
     <p class="fine">${t('sow.fine')}</p>`;
   return card({
     id: 'sow',
+    simple,
+    own: Object.keys(settings.cropThresholds[crop.id] ?? {}).length > 0,
+    caveat: `${crop.unresolved ? `<span class="warnword">${t('sow.unresolved')}</span> ` : ''}${t('mode.note.sow')}`,
     title: t('sow.title'),
     status: r.status,
     statusText: outText(r),
@@ -580,7 +866,7 @@ function sowingCard(p, state, settings) {
   });
 }
 
-function winterCard(p, state) {
+function winterCard(p, state, simple = false) {
   const w = winter(p, state.day);
   const statusText = w.frostDepth >= 10 ? t('winter.s.deep', { n: w.frostDepth }) : w.frozenMorning ? t('winter.s.frozen') : t('winter.s.none');
   const lines = [
@@ -591,7 +877,9 @@ function winterCard(p, state) {
   ];
   return card({
     id: 'winter',
+    simple,
     title: t('winter.title'),
+    caveat: t('winter.why'), // includes: construction frost depth follows the standards, not this map
     status: w.status,
     statusText,
     body: `<ul class="facts">${lines.map((l) => `<li>${l}</li>`).join('')}</ul>`,
@@ -603,16 +891,19 @@ function winterCard(p, state) {
   });
 }
 
-function trafficCard(p, state, settings) {
+function trafficCard(p, state, settings, simple = false) {
   const tf = trafficability(p, state.day, settings.traffic);
   const until = tf.ok ? t('traffic.v.ok') : tf.daysUntil ? t('traffic.v.in', { days: tp('unit.days', tf.daysUntil), day: esc(state.labels[state.day + tf.daysUntil].long) }) : t('traffic.v.never');
   return card({
     id: 'traffic',
+    simple,
+    own: tf.limit !== TRAFFIC_DEFAULT.fc,
+    caveat: t('mode.note.traffic'),
     title: t('traffic.title'),
     status: tf.status,
     statusText: t(tf.ok ? 'traffic.ok' : 'traffic.bad'),
     body: `<p class="verdict">${until}${!tf.ok && tf.reasons.length ? ` <span class="muted">${t('traffic.reason', { r: esc(tf.reasons.join(', ')) })}</span>` : ''}</p>
-      <p class="fine">${t('traffic.fine', { fc: tf.fcPct !== null ? t('traffic.fine.fc', { v: pct(tf.fcPct) }) : '', vvk: pct(tf.vvk10) })}</p>`,
+      ${simple ? '' : `<p class="fine">${t('traffic.fine', { fc: tf.fcPct !== null ? t('traffic.fine.fc', { v: pct(tf.fcPct) }) : '', vvk: pct(tf.vvk10) })}</p>`}`,
     stripHtml: strip(state, (k) => {
       const x = trafficability(p, k, settings.traffic);
       return { status: x.status, text: t(x.ok ? 'traffic.ok' : 'traffic.bad') };
@@ -672,7 +963,7 @@ function nCard(p, state, settings) {
   });
 }
 
-function irrigationCard(p, state, settings) {
+function irrigationCard(p, state, settings, simple = false) {
   const dateOf = (k) => state.labels[k]?.date ?? null;
   const ir = irrigation(p, state.day, settings.irrigation, dateOf(state.day));
   const layer = ir.layer.replace('-', '–');
@@ -708,6 +999,9 @@ function irrigationCard(p, state, settings) {
   const layerOpts = [['0-40', '0–40 cm'], ['0-100', '0–100 cm']].map(([v, l]) => `<option value="${v}" ${v === ir.layer ? 'selected' : ''}>${l}</option>`).join('');
   return card({
     id: 'irr',
+    simple,
+    own: settings.irrigation.trigger !== DEFAULTS.irrigation.trigger || settings.irrigation.layer !== DEFAULTS.irrigation.layer,
+    caveat: t('mode.note.irr'),
     title: `${t('irr.title')} <span class="beta">${t('beta')}</span>`,
     status: ir.status,
     statusText,
@@ -763,12 +1057,17 @@ function stationSection(state) {
 }
 
 // ---------- events ----------
-export function panelEvents(el, { close, collapse, setDay, redraw, setOption }) {
+export function panelEvents(el, { close, collapse, setDay, redraw, setOption, setMode, work = () => null }) {
   attachTooltips(el);
   el.addEventListener('click', (e) => {
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (act === 'close') return close();
     if (act === 'collapse') return collapse();
+    if (act === 'mode-full') return setMode('full', e.target.closest('[data-act]').dataset.to ?? '');
+    if (act === 'work-clear') {
+      work()?.clear();
+      return redraw();
+    }
     if (act === 'opt-reset') return setOption(null);
     const pick = e.target.closest('[data-opt]');
     if (pick) return setOption(pick.dataset.opt || null);
@@ -800,6 +1099,10 @@ export function panelEvents(el, { close, collapse, setDay, redraw, setOption }) 
     saveOpen();
   }, true);
   el.addEventListener('change', (e) => {
+    if (e.target.dataset.wv) {
+      work()?.change(e.target);
+      return redraw();
+    }
     const key = e.target.dataset.set;
     if (!key) return;
     const s = loadSettings();

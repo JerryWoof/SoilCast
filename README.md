@@ -17,6 +17,7 @@
 - A soil profile to 200 cm, with soil type and geology from the ČGS maps and the layered soil the model uses.
 - "Máte jinou půdu?": switch to another soil or land cover found within ~10 km and see the forecast for it.
 - Decision cards: sowing, frost and winter, trafficability, conditions for nitrogen fertilising (advisory only) and irrigation.
+- Construction mode: building jobs day by day in nine groups. Its rules and hourly weather are published by the engine (`data/stavba/`), not kept in this repository.
 - An accuracy page comparing the model with ČHMÚ soil-temperature stations.
 - Updated 4× a day.
 
@@ -24,6 +25,7 @@
 
 - ČHMÚ open data: stations, ALADIN forecast and radar (CC BY 4.0)
 - MeteoVerdict forecast (CC BY-SA 4.0), built on Open-Meteo.com and national weather services
+- ČHMÚ ALADIN hourly fields and ECMWF open data (IFS, CC BY 4.0) for construction
 - Copernicus: Sentinel-1 surface soil moisture (CLMS), Copernicus DEM, ESA WorldCover
 - Copernicus Climate Change Service: ERA5-Land reanalysis (CC BY 4.0, doi:10.24381/cds.e2161bac), modified (quantile-mapped to the model)
 - VÚMOP, v. v. i. (a MZe): erosion layers R, K, LS, C, soil loss and permissible loss, DZES 5 (2025, CC BY-SA 4.0), modified

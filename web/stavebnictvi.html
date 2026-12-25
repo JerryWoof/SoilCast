@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stavební práce podle stavu půdy a počasí – Půdoměr</title>
+    <meta name="description" content="Pro stavbaře: co si v daném místě dnes a v dalších dnech ohlídat při zemních pracích, betonáži, zdění a práci ve výšce. Odhad z modelu, zdarma." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Půdoměr" />
+    <meta property="og:title" content="Stavební práce podle stavu půdy a počasí – Půdoměr" />
+    <meta property="og:description" content="Pro stavbaře: co si v daném místě dnes a v dalších dnech ohlídat při zemních pracích, betonáži, zdění a práci ve výšce. Odhad z modelu, zdarma." />
+    <meta property="og:locale" content="cs_CZ" />
+    <link rel="canonical" href="https://pudomer.cz/stavebnictvi" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/inter-latin-ext-a-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <script type="speculationrules">{"prefetch":[{"where":{"href_matches":["/presnost.html","/jak-to-funguje.html","/data.html","/soukromi.html"]},"eagerness":"moderate"}]}</script>
+    <meta name="theme-color" content="#f6f3ee" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#151412" media="(prefers-color-scheme: dark)" />
+    <meta property="og:url" content="https://pudomer.cz/stavebnictvi" />
+    <meta property="og:image" content="https://pudomer.cz/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale:alternate" content="en_GB" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://pudomer.cz/stavebnictvi#page","url":"https://pudomer.cz/stavebnictvi","name":"Stavební práce podle stavu půdy a počasí – Půdoměr","description":"Pro stavbaře: co si v daném místě dnes a v dalších dnech ohlídat při zemních pracích, betonáži, zdění a práci ve výšce. Odhad z modelu, zdarma.","inLanguage":["cs","en"],"isPartOf":{"@id":"https://pudomer.cz/#site"},"publisher":{"@id":"https://pudomer.cz/#org"},"breadcrumb":{"@id":"https://pudomer.cz/stavebnictvi#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://pudomer.cz/stavebnictvi#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Půdoměr","item":"https://pudomer.cz/"},{"@type":"ListItem","position":2,"name":"Stavebnictví","item":"https://pudomer.cz/stavebnictvi"}]}]}
+</script>
+    <script>
+      // Language for <html lang> before first paint (same rule as src/i18n.js pickLang): ?lang=, saved choice, else Czech system -> cs, otherwise en.
+      (function () { try { var n = function (v) { v = String(v || '').toLowerCase().split(/[-_]/)[0]; return v === 'cs' || v === 'en' ? v : null; }; var s = null; try { s = localStorage.getItem('soilcast.lang'); } catch (e) {} var f = (navigator.languages && navigator.languages[0]) || navigator.language || ''; var l = n(new URLSearchParams(location.search).get('lang')) || n(s) || (String(f).toLowerCase().indexOf('cs') === 0 ? 'cs' : 'en'); var h = document.documentElement; h.lang = l; if (l === 'en') { h.classList.add('i18n-pending'); setTimeout(function () { h.classList.remove('i18n-pending'); }, 5000); } } catch (e) {} })();
+    </script>
+    <style>
+      /* English visitors: hide the Czech source text until src/early.js has translated it (failsafe in the script above). */
+      html.i18n-pending body { visibility: hidden; }
+      html.i18n-pending { background: #f6f3ee; }
+      html.i18n-pending[data-theme='dark'] { background: #151412; }
+    </style>
+    <script>
+      try { const t = JSON.parse(localStorage.getItem('soilcast.settings.v1') || '{}').scheme; if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t; } catch {}
+    </script>
+    <script type="module" src="/src/page.js"></script>
+  </head>
+  <body data-page="build">
+    <a class="skip" href="#main" data-i18n="skip.main">Přeskočit na obsah</a>
+    <header class="top">
+      <a class="brand" href="./"><span class="brand-name">Půdoměr</span></a>
+      <nav>
+        <a href="./" data-i18n="nav.map">Mapa</a>
+        <a href="presnost.html" data-i18n="nav.accuracy">Přesnost</a>
+        <a href="jak-to-funguje.html" data-i18n="nav.how">Jak to funguje</a>
+      </nav>
+      <div id="lang"></div>
+      <button id="theme" class="iconbtn" type="button" data-i18n-attr="aria-label:theme.label" aria-label="Barevný režim"></button>
+    </header>
+    <main id="main" class="text" tabindex="-1">
+    <div data-l="cs">
+      <h1>Půdoměr pro stavbu</h1>
+      <p class="lead">Vyberte na mapě místo stavby a uvidíte, které práce tam dnes a v dalších dnech jdou. Zdarma a bez registrace.</p>
+      <p><a href="./#r=s">Otevřít mapu pro stavbu</a></p>
+
+      <h2>Co ukáže</h2>
+      <p>Práce po skupinách: výkopy, betonování, zdění, střecha, fasáda a okna, obklady a nátěry, štěrk a dlažba, doprava a jeřáb, voda a kabely. Skupina se rozbalí na jednotlivé práce. Pod nimi jsou údaje o pozemku. Podrobné zobrazení přidá další důvody, úpravu zadání, související práce, profil půdy a grafy.</p>
+      <p>U každé práce po dnech: lze, s opatřením, nebo nelze, proč a co s tím. Vychází z modelu půdy v síti 250 × 250 m a z hodinové předpovědi počasí.</p>
+      <p class="notice">Modelový odhad, ne měření ani oficiální předpověď. O práci rozhodněte na místě.</p>
+      <p><a href="jak-to-funguje.html#stavebnictvi">Jak to funguje</a> · <a href="soukromi.html">Soukromí</a></p>
+    </div>
+    <div data-l="en">
+      <h1>Půdoměr for building sites</h1>
+      <p class="lead">Pick your site on the map and see which jobs can go ahead there today and in the coming days. Free, no registration.</p>
+      <p><a href="./#r=s">Open the map for construction</a></p>
+
+      <h2>What it shows</h2>
+      <p>Jobs in groups: digging, concrete, masonry, roof, facade and windows, tiling and paint, gravel and paving, transport and crane, pipes and cables. A group opens into its jobs. Facts about the plot follow. The detailed view adds further reasons, the job inputs, related jobs, the soil profile and charts.</p>
+      <p>For each job, day by day: go, with precautions or no go, why, and what to do. Based on a soil model on a 250 × 250 m grid and an hourly weather forecast. Group names and verdicts are in English; job names, explanations, precautions and inputs are in Czech.</p>
+      <p class="notice">A model estimate, not a measurement or an official forecast. Decide on site.</p>
+      <p><a href="jak-to-funguje.html#construction">How it works</a> · <a href="soukromi.html">Privacy</a></p>
+    </div>
+    </main>
+    <footer class="sitefoot" data-i18n-html="foot.site"></footer>
+</body>
+</html>
