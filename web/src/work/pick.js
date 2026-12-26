@@ -54,27 +54,33 @@ export function nextDate(cards, key, dates, from) {
   return dates.slice(from + 1).find((date) => ['ok', 'border'].includes(verdictOf(cards, key, date).status)) ?? null;
 }
 
-/** The plot in a few values, taken from the facts of the map cards; a value not known is absent. */
+/**
+ * The plot in a few values, taken from the facts of the map cards; a value not known is absent.
+ * What else a map card says stands under the value it belongs to (`notes`).
+ */
 export function plotFacts(cards) {
   const said = (id) => {
     const c = cards.find((x) => x.id === id);
     return c ? [c.verdict, ...(c.why ?? [])].filter(Boolean) : [];
   };
-  const out = { water: null, frost: null, soak: null, more: [] };
+  const out = { water: null, frost: null, clayFrost: null, soak: null, notes: { water: [], frost: [], soak: [] } };
   for (const s of said('misto-zaklady')) {
-    const m = /^Nezámrzná hloubka je (.+)\.$/.exec(s);
-    if (m) out.frost = m[1];
-    else out.more.push(s);
+    const all = /^Nezámrzná hloubka je (.+)\.$/.exec(s);
+    const clay = /^V jílu je nezámrzná hloubka aspoň (.+)\.$/.exec(s);
+    if (all) out.frost = all[1];
+    else if (clay) out.clayFrost = clay[1];
+    else out.notes.frost.push(s);
   }
   for (const s of said('misto-voda')) {
     if (s === 'Podzemní voda tu může být.') out.water = 'může tu být';
-    else out.more.push(s);
+    // "the bottom" means nothing outside a trench card
+    else out.notes.water.push(s === 'Dno může být pod vodou.' ? 'Výkop tu může zaplavit voda.' : s);
   }
   for (const s of said('misto-vsak')) {
     const m = /^(?:Dešťovka se tu (nejspíš vsákne|spíš nevsákne)|Vsáknutí dešťovky je tu (nejisté))\.$/.exec(s);
     if (m) out.soak = { 'nejspíš vsákne': 'nejspíš půjde', 'spíš nevsákne': 'spíš nepůjde' }[m[1]] ?? m[2];
-    else out.more.push(s);
+    else out.notes.soak.push(s);
   }
-  out.more = [...new Set(out.more)];
+  for (const k of Object.keys(out.notes)) out.notes[k] = [...new Set(out.notes[k])];
   return out;
 }

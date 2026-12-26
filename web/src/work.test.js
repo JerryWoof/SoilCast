@@ -234,9 +234,11 @@ test('the panel defines every job function it calls', () => {
 
 test('the plot summary takes its values from the map cards and leaves out what is not known', () => {
   const card = (id, verdict, why = []) => ({ id, verdict, why });
-  assert.deepEqual(plotFacts([card('misto-zaklady', 'Nezámrzná hloubka je 1,15 až 1,3 m.'), card('misto-voda', 'Podzemní voda tu může být.'), card('misto-vsak', 'Dešťovka se tu spíš nevsákne.')]), { water: 'může tu být', frost: '1,15 až 1,3 m', soak: 'spíš nepůjde', more: [] });
-  assert.deepEqual(plotFacts([card('misto-voda', 'Mapa tu hlásí: údolní niva.')]), { water: null, frost: null, soak: null, more: ['Mapa tu hlásí: údolní niva.'] });
-  assert.deepEqual(plotFacts([]), { water: null, frost: null, soak: null, more: [] });
+  const none = { water: [], frost: [], soak: [] };
+  assert.deepEqual(plotFacts([card('misto-zaklady', 'Nezámrzná hloubka je 1,15 až 1,3 m.'), card('misto-voda', 'Podzemní voda tu může být.'), card('misto-vsak', 'Dešťovka se tu spíš nevsákne.')]), { water: 'může tu být', frost: '1,15 až 1,3 m', clayFrost: null, soak: 'spíš nepůjde', notes: none });
+  assert.deepEqual(plotFacts([card('misto-voda', 'Mapa tu hlásí: údolní niva.')]).notes, { ...none, water: ['Mapa tu hlásí: údolní niva.'] });
+  assert.equal(plotFacts([card('misto-zaklady', 'V jílu je nezámrzná hloubka aspoň 1,6 m.')]).clayFrost, '1,6 m');
+  assert.deepEqual(plotFacts([]), { water: null, frost: null, clayFrost: null, soak: null, notes: none });
 });
 
 test('every reason for precautions names its measure and says why', () => {
@@ -250,4 +252,14 @@ test('every reason for precautions names its measure and says why', () => {
   assert.deepEqual(names({ duvod: 'Sledujte mráz v příštím týdnu.' }), ['Sledovat předpověď mrazu']);
   assert.deepEqual(names({ duvod: 'Za posledních 24 hodin bylo jen 2 °C, bez výhrad až od 8 °C.' }), ['Hlídat teplotu']);
   assert.ok(measures({ duvod: 'Nevíme, jestli z noci nezůstal led.' })[0].why.length > 10);
+});
+
+test('in English the rules translate every text of a card, inputs included', { skip: !rules }, () => {
+  const def = rules.seznam('stavebnictvi').find((k) => k.id === 'beton-betonaz');
+  for (const v of def.volby) {
+    assert.doesNotMatch(rules.anglicky(v.popis), /[ěščřžůňťď]/i, v.popis);
+    for (const o of v.moznosti ?? []) assert.doesNotMatch(rules.anglicky(o.t), /[ěščřžůňťď]/i, o.t);
+  }
+  assert.equal(rules.anglicky('Jen od 7 do 11 h. Jindy: přes den má sněžit.'), 'Only from 7 to 11 h. Otherwise: snow expected during the day.');
+  assert.equal(rules.anglicky('V hloubce 35,9 cm je jen 1,8 °C.'), 'At 35.9 cm depth it is only 1.8 °C.');
 });

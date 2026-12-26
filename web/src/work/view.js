@@ -1,7 +1,7 @@
 // The construction cards of one place and day as plain data; panel.js draws them with the same
 // card, pill and day strip as the agriculture cards.
 
-import { t, locale, getLang, fmtNum } from '../i18n.js';
+import { t, locale, fmtNum } from '../i18n.js';
 import { known } from './words.js';
 import { DEFAULTS } from './defaults.js';
 import { NAMES } from './names.js';
@@ -10,7 +10,6 @@ import { OFF_TEXT } from './provoz.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const num = (x) => typeof x === 'number' && Number.isFinite(x);
-const cs = () => (getLang() === 'cs' ? '' : ' lang="cs"');
 
 // state of the rules -> look of a card (the classes of the agriculture cards) and its word
 const LOOK = { lze: 'ok', nizke: 'ok', s_opatrenim: 'border', overit: 'border', zvysene: 'border', nelze: 'bad', vysoke: 'bad' };
@@ -19,21 +18,21 @@ export const dayState = (stav) => (LOOK[stav] ? { status: LOOK[stav], text: t(`w
 
 const dayName = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString(locale(), { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'numeric' });
 
-function field(job, input, values, missing, bad) {
+function field(job, input, values, missing, bad, tr) {
   const id = `w-${job.id}-${input.id}`;
-  const label = `<span${cs()}>${esc(input.popis)}</span>`;
+  const label = `<span>${esc(tr(input.popis))}</span>`;
   let v = values[job.id]?.[input.id];
   const data = `id="${id}" data-wv="${job.id}/${input.id}"${missing ? ' class="missing" aria-required="true"' : ''}${bad[`${job.id}/${input.id}`] !== undefined ? ` aria-invalid="true" aria-describedby="${id}-range"` : ''}`;
   if (input.typ === 'cislo') {
     const wrong = bad[`${job.id}/${input.id}`];
     if (!num(v) || (num(input.min) && v < input.min) || (num(input.max) && v > input.max)) v = input.vychozi;
     const range = wrong !== undefined ? `<span class="wrange" id="${id}-range">${t('work.range', { min: fmtNum(input.min, 2), max: fmtNum(input.max, 2) })}</span>` : '';
-    return `<label class="wfield">${label}<span class="inp"><input type="number" inputmode="decimal" min="${input.min ?? ''}" max="${input.max ?? ''}" step="${input.krok || 'any'}" value="${esc(wrong ?? (num(v) ? v : ''))}" ${data}/> <span${cs()}>${esc(input.jednotka ?? '')}</span></span>${range}</label>`;
+    return `<label class="wfield">${label}<span class="inp"><input type="number" inputmode="decimal" min="${input.min ?? ''}" max="${input.max ?? ''}" step="${input.krok || 'any'}" value="${esc(wrong ?? (num(v) ? v : ''))}" ${data}/> <span>${esc(input.jednotka ?? '')}</span></span>${range}</label>`;
   }
   const options = input.typ === 'anone' ? [{ h: true, t: 'Ano' }, { h: false, t: input.ne || 'Ne' }] : input.moznosti ?? [];
   if (!options.some((o) => o.h === v)) v = input.vychozi;
   const empty = v === null || v === undefined ? `<option value="">${t('work.choose')}</option>` : '';
-  return `<label class="wfield">${label}<select ${data}>${empty}${options.map((o, j) => `<option value="${j}"${cs()}${o.h === v ? ' selected' : ''}>${esc(o.t)}</option>`).join('')}</select></label>`;
+  return `<label class="wfield">${label}<select ${data}>${empty}${options.map((o, j) => `<option value="${j}"${o.h === v ? ' selected' : ''}>${esc(tr(o.t))}</option>`).join('')}</select></label>`;
 }
 
 // the same sentence for another hour differs only in its numbers
@@ -47,7 +46,7 @@ export function reasons(day) {
  * The cards for one day. `result` comes from the rules, `defs` are the job definitions by id.
  * A job with nothing known for the day has no card; a job waiting for an answer asks for it.
  */
-export function jobCards({ result, defs, day, values, bad }) {
+export function jobCards({ result, defs, day, values, bad, tr = (s) => s }) {
   const i = result.dny.indexOf(day);
   if (i < 0) return [];
   const cards = result.karty.filter((k) => !k.nejde_spocitat || k.nejde_spocitat === OFF_TEXT).map((job) => {
@@ -97,7 +96,7 @@ export function jobCards({ result, defs, day, values, bad }) {
       why: why.slice(1, 3),
       better: better && { day: better, name: dayName(better) },
       days: job.bez_dnu || ask ? null : Object.fromEntries(result.dny.map((d, k) => [d, dayState(job.dny[k].stav)])),
-      inputs: def?.volby.length ? `<div class="wform">${def.volby.map((v) => field(job, v, values, (job.zadat ?? []).includes(v.id), bad)).join('')}</div>` : '',
+      inputs: def?.volby.length ? `<div class="wform">${def.volby.map((v) => field(job, v, values, (job.zadat ?? []).includes(v.id), bad, tr)).join('')}</div>` : '',
       ask,
     };
   });

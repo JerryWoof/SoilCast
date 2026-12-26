@@ -7,6 +7,7 @@ import { createInputs } from './inputs.js';
 import { withDefaults } from './defaults.js';
 import { loadProvoz, switchOff } from './provoz.js';
 import { jobCards, airOfDay, hourlyUntil } from './view.js';
+import { getLang } from '../i18n.js';
 
 let inputs = null;
 const AGAIN_MS = 6e5; // the same question is asked again after this, because time passes
@@ -18,6 +19,7 @@ export async function openWork(base, lat, lon, redraw) {
   const [weather, off] = await Promise.all([loadWeather(base, lat, lon), loadProvoz(base)]);
   const rules = await loadRules(base, weather.rules);
   const bad = {};
+  const tr = getLang() === 'cs' || !rules.anglicky ? (s) => s : rules.anglicky;
   let answer = null; // the last finished computation: {out} or {error}
   let asked = null;
   let jobs = [];
@@ -54,11 +56,12 @@ export async function openWork(base, lat, lon, redraw) {
       const forecast = usableForecast(weather.forecast, now);
       const current = latest(soil, now);
       const out = current?.out;
-      const cards = out ? jobCards({ result: switchOff(out.result, off), defs: Object.fromEntries(out.jobs.map((k) => [k.id, k])), day, values: withDefaults(inputs.values), bad }) : [];
+      const cards = out ? jobCards({ result: switchOff(out.result, off), defs: Object.fromEntries(out.jobs.map((k) => [k.id, k])), day, values: withDefaults(inputs.values), bad, tr }) : [];
       return {
         loading: !current,
         error: Boolean(current?.error),
         cards,
+        tr,
         // today's lowest value also needs the hours before the run
         air: airOfDay(forecast && [...(weather.past ?? []), ...forecast], day, now),
         updating: !forecast,

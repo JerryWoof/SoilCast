@@ -295,7 +295,8 @@ function airTile(air) {
     </div>`;
 }
 
-const czech = () => (getLang() === 'cs' ? '' : ' lang="cs"');
+// the rules write Czech; in English the finished texts are translated (the dictionary comes with the rules)
+let tr = (s) => s;
 
 // The basic view keeps what decides: the verdict, its main reason, a better day and the days ahead.
 // Further reasons, what it was worked out for and the inputs are in the detailed view; an input the
@@ -307,7 +308,7 @@ function jobParts(c, state) {
   const facts = [...new Set([c.grey, c.verdict, ...c.why].filter(Boolean))].slice(0, simple ? 1 : undefined);
   return {
     simple,
-    body: `${facts.map((x, i) => `<p class="${i ? 'fact' : 'verdict'}"${czech()}>${esc(x)}</p>`).join('')}${better >= 0 ? `<p><button type="button" class="linkbtn" data-day="${better}">${t('work.better', { day: esc(c.better.name) })}</button></p>` : ''}${!simple && c.assumed.length ? `<p class="fine">${t('work.assumed')} <span${czech()}>${esc(c.assumed.join(' · '))}</span></p>` : ''}${c.ask ? c.inputs : ''}${c.todo.length ? `<div class="todo"><b>${t('work.todo')}</b><ul${czech()}>${c.todo.slice(0, simple ? 2 : undefined).map((x) => `<li><strong>${esc(x.name)}.</strong> ${esc(x.why)}</li>`).join('')}</ul></div>` : ''}`,
+    body: `${facts.map((x, i) => `<p class="${i ? 'fact' : 'verdict'}">${esc(tr(x))}</p>`).join('')}${better >= 0 ? `<p><button type="button" class="linkbtn" data-day="${better}">${t('work.better', { day: esc(c.better.name) })}</button></p>` : ''}${!simple && c.assumed.length ? `<p class="fine">${t('work.assumed')} <span>${esc(c.assumed.map(tr).join(' · '))}</span></p>` : ''}${c.ask ? c.inputs : ''}${c.todo.length ? `<div class="todo"><b>${t('work.todo')}</b><ul>${c.todo.slice(0, simple ? 2 : undefined).map((x) => `<li><strong>${esc(tr(x.name))}.</strong> ${esc(tr(x.why))}</li>`).join('')}</ul></div>` : ''}`,
     stripHtml: c.days ? strip(state, (k) => c.days[state.labels[k].date] ?? { status: 'none', text: '—' }) : '',
     settingsHtml: c.ask ? '' : c.inputs,
   };
@@ -316,7 +317,7 @@ function jobParts(c, state) {
 function jobCard(c, state, group) {
   return card({
     id: `w-${group}-${c.id}`,
-    title: `<span${czech()}>${esc(c.title)}${c.about ? `<small>${esc(c.about)}</small>` : ''}</span>`,
+    title: `<span>${esc(tr(c.title))}${c.about ? `<small>${esc(tr(c.about))}</small>` : ''}</span>`,
     status: c.status,
     statusText: c.text,
     editLabel: t('work.edit'),
@@ -333,27 +334,25 @@ function jobInline(c, state, group) {
 
 const MARK = { bad: 'bad', part: 'bad', border: 'border', ok: 'ok', none: 'none', map: 'none' };
 
-// the plot itself is not an activity: a few values about it stand on the start screen
+// the plot itself is not an activity: a few values about it stand on the start screen, each with
+// what else the maps say about it right under it
 function plotSummary({ view, p }) {
   const soil = soilOf(p.static);
   const facts = plotFacts(view.cards);
   const rows = [];
-  // the values come from the rules in Czech; in English they are translated here
-  const said = { 'může tu být': 'plot.v.may', 'nejspíš půjde': 'plot.v.likely', 'spíš nepůjde': 'plot.v.unlikely', nejisté: 'plot.v.unsure' };
-  const word = (x) => (said[x] ? t(said[x]) : x && getLang() === 'en' ? x.replace(' až ', '–').replace(',', '.').replace(',', '.') : x);
+  const row = (label, value, notes = []) => (value || notes.length) && rows.push([label, value, notes]);
   if (soil.hasLayers) {
     const cls = bandClass(soil.layers, 0, 100);
-    if (cls !== null) rows.push([t('plot.soil'), cap(plainTexture(cls))]);
-    if (soil.bedrock !== null && soil.bedrock < 200) rows.push([t('plot.rock'), `${t('plot.depth')} ${Math.round(soil.bedrock)} cm`]);
+    if (cls !== null) row(t('plot.soil'), cap(plainTexture(cls)));
+    if (soil.bedrock !== null && soil.bedrock < 200) row(t('plot.rock'), `${t('plot.depth')} ${Math.round(soil.bedrock)} cm`);
   }
-  const water = soil.gw !== null ? gwText(soil, 'soil.gw') : word(facts.water);
-  if (water) rows.push([t('plot.water'), water]);
-  if (facts.frost) rows.push([t('plot.frost'), word(facts.frost)]);
-  if (facts.soak) rows.push([t('plot.soak'), word(facts.soak)]);
-  if (!rows.length && !facts.more.length) return '';
+  row(t('plot.water'), soil.gw !== null ? gwText(soil, 'soil.gw') : tr(facts.water), facts.notes.water.map(tr));
+  // clay asks for more than the general depth: then the deeper value is the one that holds here
+  row(t('plot.frost'), facts.clayFrost ? t('plot.atleast', { v: tr(facts.clayFrost) }) : tr(facts.frost), facts.notes.frost.map(tr));
+  row(t('plot.soak'), tr(facts.soak), facts.notes.soak.map(tr));
+  if (!rows.length) return '';
   return `<h3 class="sec">${t('plot.head')}</h3>
-    <dl class="plot">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
-    ${facts.more.map((x) => `<p class="fact"${czech()}>${esc(x)}</p>`).join('')}
+    <dl class="plot">${rows.map(([k, v, notes]) => `<div><dt>${k}</dt><dd>${esc(v ?? '')}</dd>${notes.length ? `<dd class="pnote">${esc(notes.join(' '))}</dd>` : ''}</div>`).join('')}</dl>
     <p class="fine">${t('plot.src')}</p>`;
 }
 
@@ -371,10 +370,10 @@ function jobGroup(key, view, state) {
     if (next) notes.push(cap(t('work.next', { day: state.labels[dates.indexOf(next)].long })));
     else if (until) notes.push(cap(t('work.never', { day: new Date(`${until}T12:00:00Z`).toLocaleDateString(locale(), { timeZone: 'UTC', day: 'numeric', month: 'numeric' }) })));
   }
-  const watch = v.blocker ? `<span>${t('work.watch')} <span lang="cs">${esc(v.blocker)}</span></span>` : '';
+  const watch = v.blocker ? `<span>${t('work.watch')} <span>${esc(tr(v.blocker))}</span></span>` : '';
   // a grey group names the job it is unsure about; a single job explains itself right below
   const open = v.status === 'none' && main.length > 1 ? main.filter((c) => (c.days?.[dates[state.day]]?.status ?? c.status) === 'none') : [];
-  const unsure = open.length ? `<span>${t('work.unsure')} <span lang="cs">${esc(open.map((c) => c.title).join(', '))}</span></span>` : '';
+  const unsure = open.length ? `<span>${t('work.unsure')} <span>${esc(open.map((c) => tr(c.title)).join(', '))}</span></span>` : '';
   const note = [...notes.map(esc), unsure, watch].filter(Boolean).join(' · ');
   return card({
     id: `a-${key}`,
@@ -388,6 +387,7 @@ function jobGroup(key, view, state) {
 function jobList(view, state, p) {
   if (!view || view.loading) return `<p class="pmsg loading"><span class="spinner" aria-hidden="true"></span>${t('work.loading')}</p>`;
   if (view.error) return `<p class="snote warn">${t('work.error')}</p>`;
+  tr = view.tr;
   if (!view.cards.length) {
     // jobs are judged from today on; a past day must say so instead of showing an empty panel
     const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Prague' });

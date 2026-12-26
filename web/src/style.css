@@ -980,9 +980,10 @@ body.mappage .sitefoot { position: relative; display: flex; flex-wrap: wrap; ali
 .mprof .mt { flex: none; min-width: 3.2em; text-align: right; align-self: center; padding-right: 12px; font-weight: 650; font-variant-numeric: tabular-nums; }
 
 .plot { margin: 0; font-size: 0.86rem; }
-.plot div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.plot div { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--line); }
 .plot dt { color: var(--muted); }
 .plot dd { margin: 0; text-align: right; font-weight: 500; }
+.plot dd.pnote { flex-basis: 100%; text-align: left; font-weight: 400; font-size: 0.78rem; line-height: 1.4; color: var(--muted); }
 .card .fbody > .fold { margin: 0 0 6px; }
 .card .fbody > .fold:last-child { margin-bottom: 0; }
 .fbody .todo { margin: 6px 0; padding-left: 8px; border-left: 3px solid var(--warn); }
