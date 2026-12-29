@@ -1,12 +1,12 @@
 # Builds the site and deploys it to GitHub Pages together with the latest
-# published data. The engine uploads site-data.tar.gz to the rolling release
-# "site-data" and then starts this workflow with workflow_dispatch.
+# published data (.github/scripts/add-data.sh). The engine uploads them to the rolling
+# release "site-data" and then starts this workflow with workflow_dispatch.
 name: Pages
 
 on:
   push:
     branches: [main]
-    paths: ['web/**', '.github/workflows/pages.yml']
+    paths: ['web/**', '.github/workflows/pages.yml', '.github/scripts/**']
   workflow_dispatch:
     inputs:
       cycle:
@@ -45,21 +45,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p dist/data
-          # Without the data the build must fail: the site that is live then stays as it is.
-          for i in 1 2 3 4 5; do
-            if gh release download site-data --repo "$GITHUB_REPOSITORY" --pattern site-data.tar.gz --dir /tmp --clobber \
-               && tar -xzf /tmp/site-data.tar.gz -C dist/data && [ -s dist/data/manifest.json ]; then
-              echo "Data added: $(du -sh dist/data | cut -f1)"
-              break
-            fi
-            if [ "$i" = 5 ]; then
-              echo "::error::site-data.tar.gz could not be downloaded; not deploying a site without data"
-              exit 1
-            fi
-            echo "Download failed (try $i), waiting"
-            sleep $((i * 15))
-          done
+          ../.github/scripts/add-data.sh dist/data
           du -sh dist
       - uses: actions/upload-pages-artifact@v5
         with:
