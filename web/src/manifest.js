@@ -86,6 +86,15 @@ export function versioned(url, manifest) {
   return v ? `${url}${url.includes('?') ? '&' : '?'}v=${encodeURIComponent(v)}` : url;
 }
 
+/** Widest image, in device pixels, that the half-size maps (about 1000 pixels) still fill without a visible loss. */
+const HALF_MAX_PX = 1150;
+
+/** Path of the map image of a layer and day: the half-size one while the whole image takes at most HALF_MAX_PX device pixels. */
+export function mapPath(layer, day, widthPx) {
+  const url = layer.url_half && widthPx <= HALF_MAX_PX ? layer.url_half : layer.url;
+  return url.replace('{d}', day);
+}
+
 /** Month (1-12) of 'YYYY-MM-DD'. */
 const monthOf = (date) => Number(String(date ?? '').slice(5, 7));
 
