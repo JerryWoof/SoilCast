@@ -46,12 +46,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p dist/data
-          if gh release download site-data --repo "$GITHUB_REPOSITORY" --pattern site-data.tar.gz --dir /tmp 2>/dev/null; then
-            tar -xzf /tmp/site-data.tar.gz -C dist/data
-            echo "Data added: $(du -sh dist/data | cut -f1)"
-          else
-            echo "No site-data release yet; deploying the site without data."
-          fi
+          # Without the data the build must fail: the site that is live then stays as it is.
+          for i in 1 2 3 4 5; do
+            if gh release download site-data --repo "$GITHUB_REPOSITORY" --pattern site-data.tar.gz --dir /tmp --clobber \
+               && tar -xzf /tmp/site-data.tar.gz -C dist/data && [ -s dist/data/manifest.json ]; then
+              echo "Data added: $(du -sh dist/data | cut -f1)"
+              break
+            fi
+            if [ "$i" = 5 ]; then
+              echo "::error::site-data.tar.gz could not be downloaded; not deploying a site without data"
+              exit 1
+            fi
+            echo "Download failed (try $i), waiting"
+            sleep $((i * 15))
+          done
           du -sh dist
       - uses: actions/upload-pages-artifact@v5
         with:
