@@ -2,7 +2,7 @@ import { Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl } from 'map
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import './style.css';
-import { climReference, loadManifest, versioned, inDroughtSeason, droughtLabel, manifestStatus, ensureNames, insideGeometry, dayLabels, defaultDayIndex, ageText, pragueToday } from './manifest.js';
+import { climReference, loadManifest, mapPath, versioned, inDroughtSeason, droughtLabel, manifestStatus, ensureNames, insideGeometry, dayLabels, defaultDayIndex, ageText, pragueToday } from './manifest.js';
 import { gridCell } from './laea.js';
 import { isWater } from './water.js';
 import { loadBlock } from './blocks.js';
@@ -145,9 +145,23 @@ function layerDef() {
   return state.manifest?.maps?.layers?.find((l) => l.id === state.layer) ?? null;
 }
 
+// Width of the whole map image on the screen now, in device pixels. Phones showing the country get a half-size image.
+function imageWidthPx() {
+  const [[w, lat], [e]] = state.manifest.maps.bounds;
+  return (map.project([e, lat]).x - map.project([w, lat]).x) * (window.devicePixelRatio || 1);
+}
+
+const loadedFull = new Set();   // full images already downloaded: no reason to go back to the small one
+function dayUrl(L, day) {
+  const full = versioned(`${BASE}data/${L.url.replace('{d}', day)}`, state.manifest);
+  if (loadedFull.has(full)) return full;
+  return versioned(`${BASE}data/${mapPath(L, day, imageWidthPx())}`, state.manifest);
+}
+
+let shownUrl = null;
 function imageUrl() {
   const L = layerDef();
-  return L ? versioned(`${BASE}data/${L.url.replace('{d}', state.day)}`, state.manifest) : null;
+  return L ? dayUrl(L, state.day) : null;
 }
 
 function imageCoords() {
@@ -179,7 +193,8 @@ async function addOverlays() {
   const dark = isDark();
   const before = firstLineOrSymbol();
   if (state.status.hasData && imageUrl() && !map.getSource('soil')) {
-    map.addSource('soil', { type: 'image', url: imageUrl(), coordinates: imageCoords() });
+    shownUrl = imageUrl();
+    map.addSource('soil', { type: 'image', url: shownUrl, coordinates: imageCoords() });
     map.addLayer({ id: 'soil', type: 'raster', source: 'soil', paint: { 'raster-opacity': dark ? 0.82 : 0.88, 'raster-resampling': layerDef()?.legend?.type === 'classes' ? 'nearest' : 'linear', 'raster-fade-duration': 0 } }, map.getLayer('hillshade') ? 'hillshade' : before);
   }
   if (!map.getSource('soil')) addReliefOnce();   // no data layer to wait for
@@ -226,7 +241,7 @@ function prefetchNeighbours() {
   if (!L) return;
   for (const d of [state.day + 1]) {   // people step forward through the days
     if (d < 0 || d >= (state.manifest?.days?.length ?? 0)) continue;
-    const url = versioned(`${BASE}data/${L.url.replace('{d}', d)}`, state.manifest);
+    const url = dayUrl(L, d);
     if (prefetched.has(url)) continue;
     prefetched.add(url);
     fetch(url, { priority: 'low' }).catch(() => prefetched.delete(url));   // must not compete with the visible day
@@ -236,9 +251,14 @@ map.on('data', (e) => {
   // an image source reports its decoded picture as 'metadata'; isSourceLoaded stays false for it (no tiles)
   if (e.sourceId !== 'soil' || e.dataType !== 'source' || e.sourceDataType !== 'metadata') return;
   document.body.classList.remove('maploading');
+  if (shownUrl && !shownUrl.includes('/half/')) loadedFull.add(shownUrl);
   addReliefOnce();
   clearTimeout(prefetchTimer);
   prefetchTimer = setTimeout(prefetchNeighbours, 1500);
+});
+// Zoomed in far enough to see the difference: replace the half-size image with the full one.
+map.on('zoomend', () => {
+  if (map.getSource('soil') && shownUrl && state.manifest && imageUrl() !== shownUrl && shownUrl.includes('/half/')) updateImage();
 });
 // A map image that is missing or half-written (e.g. while the engine publishes a new cycle) makes the browser
 // throw "The source image could not be decoded". Retry a couple of times instead of leaving the layer blank.
@@ -575,7 +595,8 @@ function updateImage() {
   if (src && imageUrl()) {
     document.body.classList.add('maploading');
     setTimeout(() => document.body.classList.remove('maploading'), 10000);
-    src.updateImage({ url: imageUrl(), coordinates: imageCoords() });
+    shownUrl = imageUrl();
+    src.updateImage({ url: shownUrl, coordinates: imageCoords() });
   }
 }
 

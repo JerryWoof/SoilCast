@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { climReference, manifestStatus, insideGeometry, newerFormat, applyNames, ensureNames } from './manifest.js';
+import { climReference, mapPath, manifestStatus, insideGeometry, newerFormat, applyNames, ensureNames } from './manifest.js';
 
 const cz = JSON.parse(readFileSync(new URL('../public/cz.geojson', import.meta.url))).features[0].geometry;
 
@@ -155,4 +155,12 @@ test('climatology reference follows the page language', () => {
   assert.equal(climReference(m, 'en'), 'ERA5-Land 1991–2020 (mapped to the model) + model archive since 2023-10');
   assert.equal(climReference(m, 'cs'), m.climatology.reference);
   assert.equal(climReference(null, 'en'), '');
+});
+
+test('phones showing the whole country get the half-size map image', () => {
+  const L = { url: 'maps/t5_{d}.png', url_half: 'maps/half/t5_{d}.png' };
+  assert.equal(mapPath(L, 2, 1040), 'maps/half/t5_2.png');
+  assert.equal(mapPath(L, 2, 1500), 'maps/t5_2.png');
+  assert.equal(mapPath({ url: L.url }, 0, 700), 'maps/t5_0.png');          // data of an older engine
+  assert.equal(mapPath({ url: 'maps/eros.png', url_half: 'maps/half/eros.png' }, 3, 700), 'maps/half/eros.png');
 });
